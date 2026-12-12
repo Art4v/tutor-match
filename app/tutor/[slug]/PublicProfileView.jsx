@@ -23,9 +23,11 @@ import { Section, SubjectsCard, DocumentationCard, ServiceAreaCard, formatDelive
  *
  * `tutor` is the display shape (tutorRowToDetail, or editorToDisplay of a
  * draft). `preview` drops everything that acts on the viewer's behalf: the
- * bookmark, the block banner and the mobile contact bar.
+ * bookmark, the block banner and the mobile contact bar. `coveredSuburbs`
+ * (lib/geo/coveredSuburbs.js) is computed by the server caller, never here,
+ * so the place data stays out of client bundles.
  */
-export function PublicProfileView({ tutor, docs = [], reviews = [], company = null, similar = [], preview = false }) {
+export function PublicProfileView({ tutor, docs = [], reviews = [], company = null, similar = [], preview = false, coveredSuburbs = [], placesAttribution = null }) {
   const deliveryLabel = formatDelivery(tutor);
   const tiles = buildCredentialTiles(tutor.credentials);
 
@@ -87,7 +89,7 @@ export function PublicProfileView({ tutor, docs = [], reviews = [], company = nu
             {!company && (
               <ReviewsCard tutorId={tutor.id} tutorName={tutor.name} rating={tutor.rating} reviewCount={tutor.reviews} reviews={reviews} />
             )}
-            {(tutor.serviceArea?.suburb || tutor.suburb) && <ServiceAreaCard tutor={tutor} />}
+            {(tutor.serviceArea?.suburb || tutor.suburb) && <ServiceAreaCard tutor={tutor} coveredSuburbs={coveredSuburbs} attribution={placesAttribution} />}
           </RevealStack>
         </div>
 

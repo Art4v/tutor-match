@@ -130,7 +130,7 @@ export function DocumentationCard({ docs }) {
 // RatingsCard (the "Coming soon" placeholder) was replaced by the real
 // ReviewsCard in 0057's slice — see ./ReviewsCard.jsx.
 
-export function ServiceAreaCard({ tutor }) {
+export function ServiceAreaCard({ tutor, coveredSuburbs = [], attribution = null }) {
   const sa = tutor.serviceArea;
   const radiusKm = sa?.radiusKm ?? 10;
   const hasCoords = Number.isFinite(sa?.lat) && Number.isFinite(sa?.lng);
@@ -147,6 +147,48 @@ export function ServiceAreaCard({ tutor }) {
           <ServiceAreaMap lat={sa.lat} lng={sa.lng} radiusKm={radiusKm} />
         </div>
       )}
+      {coveredSuburbs.length > 0 && <SuburbsCovered suburbs={coveredSuburbs} attribution={attribution} />}
     </SidebarCard>
+  );
+}
+
+// How many of the nearest suburbs show before "Show all".
+const SUBURBS_VISIBLE = 30;
+
+// Every suburb inside the tutor's radius, as text (lib/geo/coveredSuburbs.js
+// explains why it must be text). `suburbs` arrives nearest first: the nearest
+// SUBURBS_VISIBLE show alphabetically, and the rest sit in a native <details>,
+// which keeps them in the HTML for crawlers with no client JS.
+function SuburbsCovered({ suburbs, attribution }) {
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const visible = suburbs.slice(0, SUBURBS_VISIBLE).sort(byName);
+  const rest = suburbs.slice(SUBURBS_VISIBLE).sort(byName);
+  const textStyle = { color: "var(--ink-muted)" };
+  return (
+    <div className="mt-4">
+      <h3 className="text-[13px] font-medium" style={{ color: "var(--ink-graphite)" }}>Suburbs covered</h3>
+      <p className="text-[14px] leading-6 mt-1 [overflow-wrap:anywhere]" style={textStyle}>
+        {visible.map((s) => s.name).join(", ")}
+      </p>
+      {rest.length > 0 && (
+        <details className="mt-1 group">
+          <summary
+            className="cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[13px] font-medium inline-flex items-center gap-1"
+            style={{ color: "var(--accent)" }}
+          >
+            <span className="group-open:hidden">Show all {suburbs.length}</span>
+            <span className="hidden group-open:inline">Show fewer</span>
+          </summary>
+          <p className="text-[14px] leading-6 mt-1 [overflow-wrap:anywhere]" style={textStyle}>
+            {rest.map((s) => s.name).join(", ")}
+          </p>
+        </details>
+      )}
+      {attribution && (
+        <p className="text-[11.5px] mt-2" style={{ color: "var(--sage)" }}>
+          Suburb data {attribution}
+        </p>
+      )}
+    </div>
   );
 }
