@@ -75,11 +75,14 @@ export function QueueList({ items, empty, renderRow }) {
   );
 }
 
-export function QueueRow({ href, title, meta, aside }) {
+export function QueueRow({ href, title, meta, aside, badge }) {
   return (
     <Link href={href} className="flex items-center gap-4 -mx-2 px-2 py-3.5 hover:bg-[color:var(--bg-soft)]">
       <div className="min-w-0 flex-1">
-        <div className="text-[14.5px] font-medium text-slate-800 truncate">{title}</div>
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-[14.5px] font-medium text-slate-800 truncate">{title}</span>
+          {badge && <span className="shrink-0">{badge}</span>}
+        </div>
         {meta && <div className="text-[12.5px] text-slate-500 mt-0.5 truncate">{meta}</div>}
       </div>
       {aside && <div className="shrink-0 text-[12.5px] text-slate-500">{aside}</div>}
@@ -135,6 +138,10 @@ export function DecidedNote({ text, last }) {
   );
 }
 
+// "Imported avatar from URL" -> "imported avatar from URL": only the first
+// letter, so an acronym in a label keeps its case.
+const lowerFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+
 /** History rows, shared by /admin/history, the overview and the user page. */
 export function HistoryList({ rows, empty = "Nothing yet." }) {
   if (!rows.length) return <EmptyState>{empty}</EmptyState>;
@@ -147,7 +154,7 @@ export function HistoryList({ rows, empty = "Nothing yet." }) {
             <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-3">
               <div className="min-w-0 flex-1 text-[14px] text-slate-800">
                 <span className="font-medium">{row.admin_name || "Former admin"}</span>{" "}
-                <span className="text-slate-600">{(ACTION_LABELS[row.action] || row.action).toLowerCase()}</span>
+                <span className="text-slate-600">{lowerFirst(ACTION_LABELS[row.action] || row.action)}</span>
                 {row.target_label && (
                   <>
                     {": "}
@@ -164,6 +171,9 @@ export function HistoryList({ rows, empty = "Nothing yet." }) {
               <div className="shrink-0 text-[12.5px] text-slate-400">{formatDateTime(row.created_at)}</div>
             </div>
             {row.reason && <div className="text-[13px] text-slate-500 mt-1 whitespace-pre-wrap">Note: {row.reason}</div>}
+            {row.action === "managed_avatar_imported" && row.details?.source_url && (
+              <div className="text-[13px] text-slate-500 mt-1 break-all">Source: {row.details.source_url}</div>
+            )}
           </li>
         );
       })}

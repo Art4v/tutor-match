@@ -18,7 +18,7 @@ const dateTimeFmt = new Intl.DateTimeFormat("en-AU", {
 export const formatDate = (iso) => (iso ? dateFmt.format(new Date(iso)) : "");
 export const formatDateTime = (iso) => (iso ? dateTimeFmt.format(new Date(iso)) : "");
 
-// History action -> plain words. Keep in step with the admin_actions CHECK (0074, 0076, 0081, 0083).
+// History action -> plain words. Keep in step with the admin_actions CHECK (0074, 0076, 0081, 0083, 0084).
 export const ACTION_LABELS = {
   verification_approved: "Approved verification",
   verification_rejected: "Rejected verification",
@@ -41,6 +41,7 @@ export const ACTION_LABELS = {
   company_deleted: "Deleted centre",
   tutor_invite_rotated: "Rotated tutor invite link",
   managed_profile_edited: "Edited managed profile",
+  managed_avatar_imported: "Imported avatar from URL",
   managed_visibility_set: "Changed managed profile visibility",
   managed_document_changed: "Changed managed profile documents",
   verification_set: "Set verification",

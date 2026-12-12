@@ -8,7 +8,8 @@
     "start": "next start",
     "sync:audience": "node scripts/sync-tutors-audience.mjs",
     "seed:blog": "node scripts/seed-blog-articles.mjs",
-    "create:company": "node scripts/create-company.mjs"
+    "create:company": "node scripts/create-company.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\""
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
@@ -23,7 +24,8 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-easy-crop": "^5.5.7",
-    "react-leaflet": "^4.2.1"
+    "react-leaflet": "^4.2.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "autoprefixer": "10.4.20",

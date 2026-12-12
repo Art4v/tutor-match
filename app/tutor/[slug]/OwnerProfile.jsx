@@ -316,7 +316,9 @@ export function OwnerProfile({ editorTutor, userId, revision = null, admin = nul
     }
     const verificationStatus = result.verificationWithdrawn ? "none" : profile.verificationStatus;
     // Admin mode: adopt the profile's new version, sent back with the next save.
-    setProfile({ ...toSave, verificationStatus, ...(result.updatedAt ? { updatedAt: result.updatedAt } : {}) });
+    // result.patch (admin writer): what was actually stored, e.g. an imported
+    // photo's public URL in place of its preview.
+    setProfile({ ...toSave, ...(result.patch ?? {}), verificationStatus, ...(result.updatedAt ? { updatedAt: result.updatedAt } : {}) });
     setEditingKey(null);
     setConfirmKey(null);
     if (result.verificationWithdrawn) {
@@ -549,6 +551,7 @@ export function OwnerProfile({ editorTutor, userId, revision = null, admin = nul
                 bare
                 uploadImage={gated ? uploadStaged : writer ? writer.uploadImage : undefined}
                 resolveImage={gated ? resolveImg : undefined}
+                importAvatar={writer ? writer.importAvatar : undefined}
               />
               <div className="mt-5 pt-5" style={{ borderTop: "1px solid var(--desk)" }}>
                 <IdentitySection tutor={draft} set={set} bare />

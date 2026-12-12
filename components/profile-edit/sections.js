@@ -550,11 +550,32 @@ function TagInput({ values, onChange, suggestions = [], placeholder = "Add" }) {
 // staging and stores a "staging:<path>" reference (0072), which `resolve` turns
 // back into a previewable URL. Both default to the plain public upload, so
 // every other caller (onboarding, company tutors) is unchanged.
-export function ImageUploadControl({ label, value, kind, supabase, userId, onChange, hint, aspect, cropShape, maxOutputPx, upload, resolve }) {
+//
+// `importFromUrl` (admin editor only, managed tutors) adds an "Import from URL"
+// field: url -> { ok, dataUrl, sourceUrl, imageUrl, host } | { ok: false, error }.
+// The result is a preview only; `onImported` puts it in the draft and the
+// section's Save stores it. `importedFrom` is the host of a pending import.
+export function ImageUploadControl({ label, value, kind, supabase, userId, onChange, hint, aspect, cropShape, maxOutputPx, upload, resolve, importFromUrl, onImported, importedFrom }) {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [pendingFile, setPendingFile] = useState(null);
+  const [importUrl, setImportUrl] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importErr, setImportErr] = useState(null);
+
+  const onImport = async () => {
+    const url = importUrl.trim();
+    if (!url) { setImportErr("Paste a listing or image URL first."); return; }
+    setImportErr(null);
+    setImporting(true);
+    const res = await importFromUrl(url);
+    setImporting(false);
+    if (!res.ok) { setImportErr(res.error); return; }
+    setErr(null);
+    setImportUrl("");
+    onImported?.(res);
+  };
 
   const onPick = (e) => {
     const file = e.target.files?.[0];
@@ -604,16 +625,38 @@ export function ImageUploadControl({ label, value, kind, supabase, userId, onCha
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <input ref={inputRef} type="file" accept="image/*" onChange={onPick} className="hidden" />
-            <Button variant="outline" size="sm" icon="upload" disabled={busy} onClick={() => inputRef.current?.click()}>
+            <Button variant="outline" size="sm" icon="upload" disabled={busy || importing} onClick={() => inputRef.current?.click()}>
               {busy ? "Uploading…" : value ? "Replace" : "Upload"}
             </Button>
-            {value && !busy && (
+            {value && !busy && !importing && (
               <Button variant="ghost" size="sm" onClick={() => onChange(null)}>Remove</Button>
             )}
           </div>
           {err
             ? <div className="text-[12px] text-rose-600 mt-1.5">{err}</div>
-            : hint && <div className="text-[12px] text-slate-400 mt-1.5">{hint}</div>}
+            : importedFrom
+              ? <div className="text-[12px] text-slate-500 mt-1.5">Imported from {importedFrom}. Save to keep it.</div>
+              : hint && <div className="text-[12px] text-slate-400 mt-1.5">{hint}</div>}
+          {importFromUrl && (
+            <div className="mt-3">
+              <MetaLabel>Import from URL</MetaLabel>
+              <div className="flex items-center gap-2 mt-1.5">
+                <div className="flex-1 min-w-0">
+                  <TextInput
+                    value={importUrl}
+                    onChange={(v) => { setImportUrl(v); if (importErr) setImportErr(null); }}
+                    placeholder="HighSchoolTutors listing or image link"
+                    type="url"
+                    inputMode="url"
+                  />
+                </div>
+                <Button variant="outline" size="sm" disabled={importing || busy} onClick={onImport}>
+                  {importing ? "Importing…" : "Import"}
+                </Button>
+              </div>
+              {importErr && <div className="text-[12px] text-rose-600 mt-1.5">{importErr}</div>}
+            </div>
+          )}
         </div>
       </div>
       <ImageCropModal
@@ -634,7 +677,7 @@ export function ImageUploadControl({ label, value, kind, supabase, userId, onCha
 // and the banner-colour swatch. Split out so the onboarding wizard can surface
 // image upload on step 1 without dragging in the delivery toggles (which it
 // asks separately). BannerAvatarSection composes this + delivery + response.
-export function ProfileImagesSection({ tutor, set, supabase, bare = false, uploadImage, resolveImage }) {
+export function ProfileImagesSection({ tutor, set, supabase, bare = false, uploadImage, resolveImage, importAvatar }) {
   const swatchesDisabled = !!tutor.bannerImg;
   const body = (
     <>
@@ -645,9 +688,13 @@ export function ProfileImagesSection({ tutor, set, supabase, bare = false, uploa
           kind="avatar"
           supabase={supabase}
           userId={tutor.id}
-          onChange={(url) => set({ avatarImg: url })}
+          // Any other change replaces a pending import, so its source is dropped too.
+          onChange={(url) => set(importAvatar ? { avatarImg: url, avatarImport: null } : { avatarImg: url })}
           upload={uploadImage}
           resolve={resolveImage}
+          importFromUrl={importAvatar}
+          onImported={(r) => set({ avatarImg: r.dataUrl, avatarImport: { sourceUrl: r.sourceUrl, imageUrl: r.imageUrl, host: r.host } })}
+          importedFrom={tutor.avatarImport?.host ?? null}
           hint="Square works best. Falls back to a graduation cap when empty."
           aspect={1}
           cropShape="round"
@@ -710,10 +757,10 @@ export function ProfileImagesSection({ tutor, set, supabase, bare = false, uploa
   );
 }
 
-export function BannerAvatarSection({ tutor, set, supabase, bare = false, uploadImage, resolveImage }) {
+export function BannerAvatarSection({ tutor, set, supabase, bare = false, uploadImage, resolveImage, importAvatar }) {
   const body = (
     <>
-      <ProfileImagesSection tutor={tutor} set={set} supabase={supabase} bare uploadImage={uploadImage} resolveImage={resolveImage} />
+      <ProfileImagesSection tutor={tutor} set={set} supabase={supabase} bare uploadImage={uploadImage} resolveImage={resolveImage} importAvatar={importAvatar} />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-5 pt-5" style={{ borderTop: "1px solid var(--desk)" }}>
         <Toggle value={tutor.deliversInPerson} onChange={(v) => set({ deliversInPerson: v })} label="Accepts in-person lessons" hint="Inside the service area you set below." />
         <Toggle value={tutor.deliversOnline} onChange={(v) => set({ deliversOnline: v })} label="Accepts online lessons" hint="Over Zoom or Google Meet." />

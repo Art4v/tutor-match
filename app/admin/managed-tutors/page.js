@@ -21,6 +21,7 @@ export default async function ManagedTutorsPage() {
     <QueueRow
       href={adminPaths.managedTutor(t.id)}
       title={t.name}
+      badge={t.unsentChanges ? <Chip tone="warn">Unsent changes</Chip> : null}
       meta={[
         STAGE_LABELS[t.stage] ?? t.stage,
         t.materialsSubmitted ? "Documents step done" : "Documents step not done",

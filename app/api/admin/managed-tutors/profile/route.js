@@ -4,7 +4,8 @@ import { isUuid } from "../shared";
 
 export const runtime = "nodejs";
 
-// POST { tutorId, payload, expectedUpdatedAt } from the admin editor (0076).
+// POST { tutorId, payload, expectedUpdatedAt, avatarImport? } from the admin editor (0076).
+// avatarImport { sourceUrl, imageUrl } marks a photo imported from a URL (0084).
 // payload is exactly what save_tutor_profile takes (buildSaveProfilePayload +
 // full_name). The write is admin_save_managed_tutor_profile, through the
 // caller's own client. expectedUpdatedAt is the version the editor holds: a
@@ -25,11 +26,21 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const { data, error } = await supabase.rpc("admin_save_managed_tutor_profile", {
+  const args = {
     p_tutor_id: body.tutorId,
     p_payload: body.payload,
     p_expected_updated_at: typeof body.expectedUpdatedAt === "string" ? body.expectedUpdatedAt : null,
-  });
+  };
+  // An avatar imported from a URL (0084): the source goes to History. Only
+  // sent when present, so a plain save still matches the 3-argument call.
+  const imp = body.avatarImport;
+  if (imp && typeof imp.sourceUrl === "string") {
+    args.p_avatar_import = {
+      source_url: imp.sourceUrl.slice(0, 2048),
+      image_url: typeof imp.imageUrl === "string" ? imp.imageUrl.slice(0, 2048) : null,
+    };
+  }
+  const { data, error } = await supabase.rpc("admin_save_managed_tutor_profile", args);
   if (error) {
     if (error.hint === "invalid_image_url") {
       return NextResponse.json({ error: "That photo could not be saved. Please upload it again." }, { status: 400 });
