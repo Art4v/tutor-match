@@ -201,7 +201,8 @@ export const config = {
     // submit; skipping middleware means a crawler loading it costs no
     // function run and no Supabase call (the Oct 2026 meta-externalagent
     // outage was middleware + uncached pages). /quick-join/details keeps
-    // middleware.
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|llms.txt|llms-full.txt|join$|quick-join$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // middleware. /data/suburbs.json is the static ODbL copy of the
+    // OpenStreetMap place file and needs no session either.
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|llms.txt|llms-full.txt|data/suburbs.json|join$|quick-join$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
