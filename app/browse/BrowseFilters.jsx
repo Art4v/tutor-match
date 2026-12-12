@@ -8,7 +8,7 @@ import { SuburbAutocomplete } from "@/components/SuburbAutocomplete";
 import { SubjectPicker } from "@/components/SubjectPicker";
 import { CatalogPicker } from "@/components/CatalogPicker";
 import { useSavedTutors } from "@/components/SavedTutorsProvider";
-import { useRouteLoading } from "@/components/RouteLoadingProvider";
+import { useBrowseNavigate } from "./BrowsePending";
 import { subjectLabel } from "@/lib/subjects";
 import { YEAR_LEVELS_DESC, yearLabel } from "@/lib/yearLevels";
 import { AU_STATES, stateName } from "@/lib/states";
@@ -32,9 +32,9 @@ export function BrowseFilters({
 }) {
   const pathname = usePathname();
   const sp = useSearchParams();
-  // Route filter changes through the loading overlay: the server re-query can
-  // be slow, and this is the only feedback the user gets.
-  const { navigate } = useRouteLoading();
+  // Filter changes run in the shared /browse transition, which fades the
+  // results while the server re-queries (see BrowsePending.jsx).
+  const navigate = useBrowseNavigate();
   // Saved-tutors filter is a student-only concept — hide the toggle otherwise.
   const { isStudent } = useSavedTutors();
 
@@ -396,7 +396,7 @@ export function BrowseFilters({
 export function BrowseSortAndChips({ filters, catalog, schoolCatalog }) {
   const pathname = usePathname();
   const sp = useSearchParams();
-  const { navigate } = useRouteLoading();
+  const navigate = useBrowseNavigate();
 
   function pushParams(mutate) {
     const params = new URLSearchParams(sp.toString());

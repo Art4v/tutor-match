@@ -7,7 +7,7 @@ import { SubjectPicker } from "@/components/SubjectPicker";
 import { CatalogPicker } from "@/components/CatalogPicker";
 import { TypewriterWord } from "@/components/TypewriterWord";
 import { ParticleNetwork } from "@/components/ParticleNetwork";
-import { useRouteLoading } from "@/components/RouteLoadingProvider";
+import { useRouter } from "next/navigation";
 import { EASE_OUT, DURATION_MED } from "@/lib/motion";
 import { AU_STATES } from "@/lib/states";
 
@@ -36,7 +36,7 @@ const TYPEWRITER_WORDS = [
  * (`components/FeaturedTutors.jsx`), one section down.
  */
 export function HomeHero({ catalog }) {
-  const { navigate } = useRouteLoading();
+  const router = useRouter();
   // `auState` rather than `state` — a bare `state` reads as React state here.
   const [auState, setAuState] = useState(null);
   const [subject, setSubject] = useState(null);
@@ -46,7 +46,7 @@ export function HomeHero({ catalog }) {
     if (subject?.slug) params.append("subject", subject.slug);
     if (auState?.slug) params.append("state", auState.slug);
     const qs = params.toString();
-    navigate(`/browse${qs ? `?${qs}` : ""}`);
+    router.push(`/browse${qs ? `?${qs}` : ""}`);
   };
 
   return (

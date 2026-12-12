@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -12,6 +11,7 @@ import { Button } from "@/components/ui";
 import { DeskBackdrop } from "@/components/DeskBackdrop";
 import { BrowseFilters, BrowseSortAndChips } from "./BrowseFilters";
 import { BrowseResultsGrid } from "./BrowseResultsGrid";
+import { BrowsePendingProvider, BrowsePendingRegion, BrowseLink } from "./BrowsePending";
 
 export const metadata = { title: "Browse" };
 
@@ -119,37 +119,41 @@ export default async function BrowsePage({ searchParams }) {
           (which would break the sticky filter sidebar). */}
       <DeskBackdrop className="-z-10" />
       <div className="max-w-[1400px] mx-auto px-6 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8">
-          <BrowseFilters
-            filters={filterState}
-            catalog={subjectCatalog}
-            schoolCatalog={schoolCatalog}
-            totalCount={total}
-            searchQuery={q}
-          />
-
-          <div className="min-w-0">
-            <BrowseSortAndChips
+        <BrowsePendingProvider>
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8">
+            <BrowseFilters
               filters={filterState}
               catalog={subjectCatalog}
               schoolCatalog={schoolCatalog}
+              totalCount={total}
+              searchQuery={q}
             />
 
-            {tutors.length === 0 ? (
-              <EmptyState />
-            ) : (
-              <BrowseResultsGrid tutors={tutors} savedOnly={savedOnly} />
-            )}
-
-            {tutors.length > 0 && totalPages > 1 && (
-              <Pagination
-                page={page}
-                totalPages={totalPages}
-                searchParams={searchParams}
+            <div className="min-w-0">
+              <BrowseSortAndChips
+                filters={filterState}
+                catalog={subjectCatalog}
+                schoolCatalog={schoolCatalog}
               />
-            )}
+
+              <BrowsePendingRegion>
+                {tutors.length === 0 ? (
+                  <EmptyState />
+                ) : (
+                  <BrowseResultsGrid tutors={tutors} savedOnly={savedOnly} />
+                )}
+
+                {tutors.length > 0 && totalPages > 1 && (
+                  <Pagination
+                    page={page}
+                    totalPages={totalPages}
+                    searchParams={searchParams}
+                  />
+                )}
+              </BrowsePendingRegion>
+            </div>
           </div>
-        </div>
+        </BrowsePendingProvider>
       </div>
     </div>
   );
@@ -163,9 +167,9 @@ function EmptyState() {
       <p className="text-[14px] text-[color:var(--ink-muted)]">
         No tutors match those filters. Try widening your ATAR range or removing a subject.
       </p>
-      <Link href="/browse" className="inline-block text-[14px] font-medium mt-2" style={{ color: "var(--accent)" }}>
+      <BrowseLink href="/browse" className="inline-block text-[14px] font-medium mt-2" style={{ color: "var(--accent)" }}>
         Clear all filters
-      </Link>
+      </BrowseLink>
     </div>
   );
 }
@@ -195,15 +199,15 @@ function Pagination({ page, totalPages, searchParams }) {
   return (
     <div className="flex items-center justify-center gap-2 mt-12">
       {page > 1 ? (
-        <Link href={pageHref(searchParams, page - 1)}>
+        <BrowseLink href={pageHref(searchParams, page - 1)}>
           <Button variant="outline" size="sm" icon="chevron-left">Prev</Button>
-        </Link>
+        </BrowseLink>
       ) : (
         <Button variant="outline" size="sm" icon="chevron-left" disabled>Prev</Button>
       )}
 
       {pages.map((p) => (
-        <Link
+        <BrowseLink
           key={p}
           href={pageHref(searchParams, p)}
           className="w-9 h-9 text-[13px] font-medium rounded-md inline-flex items-center justify-center transition-colors"
@@ -214,15 +218,15 @@ function Pagination({ page, totalPages, searchParams }) {
           }}
         >
           {p}
-        </Link>
+        </BrowseLink>
       ))}
 
       {end < totalPages && <span className="text-slate-400 px-1">…</span>}
 
       {page < totalPages ? (
-        <Link href={pageHref(searchParams, page + 1)}>
+        <BrowseLink href={pageHref(searchParams, page + 1)}>
           <Button variant="outline" size="sm" iconRight="chevron-right">Next</Button>
-        </Link>
+        </BrowseLink>
       ) : (
         <Button variant="outline" size="sm" iconRight="chevron-right" disabled>Next</Button>
       )}

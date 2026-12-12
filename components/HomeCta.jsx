@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { useRouteLoading } from "@/components/RouteLoadingProvider";
+import { useRouter } from "next/navigation";
 
 export function HomeCta() {
-  const { navigate } = useRouteLoading();
+  const router = useRouter();
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
@@ -78,24 +78,24 @@ export function HomeCta() {
             >
               <div className="flex-1">
                 <div className="sm:hidden">
-                  <Button variant="primary" size="md" onClick={() => navigate(signedIn ? "/profile" : "/signup")} full>
+                  <Button variant="primary" size="md" onClick={() => router.push(signedIn ? "/profile" : "/signup")} full>
                     Become a tutor
                   </Button>
                 </div>
                 <div className="hidden sm:block">
-                  <Button variant="primary" size="lg" onClick={() => navigate(signedIn ? "/profile" : "/signup")} full>
+                  <Button variant="primary" size="lg" onClick={() => router.push(signedIn ? "/profile" : "/signup")} full>
                     Become a tutor
                   </Button>
                 </div>
               </div>
               <div className="flex-1">
                 <div className="sm:hidden">
-                  <Button variant="outline" size="md" onClick={() => navigate("/browse")} full>
+                  <Button variant="outline" size="md" onClick={() => router.push("/browse")} full>
                     Browse tutors
                   </Button>
                 </div>
                 <div className="hidden sm:block">
-                  <Button variant="outline" size="lg" onClick={() => navigate("/browse")} full>
+                  <Button variant="outline" size="lg" onClick={() => router.push("/browse")} full>
                     Browse tutors
                   </Button>
                 </div>

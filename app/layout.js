@@ -5,7 +5,6 @@ import { SiteFooter } from "@/components/SiteFooter";
 import PolicyConsentGate from "@/components/PolicyConsentGate";
 import VerificationPrompt from "@/components/VerificationPrompt";
 import { SavedTutorsProvider } from "@/components/SavedTutorsProvider";
-import { RouteLoadingProvider } from "@/components/RouteLoadingProvider";
 import { SITE_URL, SITE_DESCRIPTION } from "@/lib/site";
 
 export const metadata = {
@@ -62,17 +61,15 @@ export default function RootLayout({ children }) {
         {/* Saved-tutors state is shared across every TutorRow + the profile
             banner + the /browse "Saved" filter, so load it once here. */}
         <SavedTutorsProvider>
-          {/* Route-loading overlay: intercepts internal link clicks and hosts
-              the blur + spinner shown while slow navigations resolve. */}
-          <RouteLoadingProvider>
-            <TopNav />
-            {/* The nav is fixed (out of flow), so reserve its height here. The home
-                hero cancels this with a negative margin to go full-bleed. */}
-            <div style={{ paddingTop: "var(--nav-h)" }}>{children}</div>
-            <SiteFooter />
-            <PolicyConsentGate />
-            <VerificationPrompt />
-          </RouteLoadingProvider>
+          {/* Navigation feedback comes from each route's loading.js skeleton,
+              which Next shows the instant a link is clicked. */}
+          <TopNav />
+          {/* The nav is fixed (out of flow), so reserve its height here. The home
+              hero cancels this with a negative margin to go full-bleed. */}
+          <div style={{ paddingTop: "var(--nav-h)" }}>{children}</div>
+          <SiteFooter />
+          <PolicyConsentGate />
+          <VerificationPrompt />
         </SavedTutorsProvider>
         <Analytics />
       </body>

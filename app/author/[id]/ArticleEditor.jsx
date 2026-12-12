@@ -233,8 +233,8 @@ export function ArticleEditor({ userId, initial }) {
 
             Known limit: this guards the one link the editor owns. TopNav links
             still navigate away freely, because the App Router has no
-            routeChangeStart. A global guard would belong in
-            RouteLoadingProvider, which already intercepts link clicks. */}
+            routeChangeStart. A global guard would need a document-level
+            capture listener on link clicks. */}
         <Link
           href="/author"
           onClick={(e) => {
