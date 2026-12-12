@@ -5,6 +5,7 @@ import { editorToDisplay } from "@/lib/tutorShape";
 import { resolveImage } from "@/lib/profileRevision";
 import { adminPaths } from "@/lib/admin/urls";
 import { PublicProfileView } from "@/app/tutor/[slug]/PublicProfileView";
+import { coveredSuburbs, PLACES_ATTRIBUTION } from "@/lib/geo/coveredSuburbs";
 import { requireAdmin } from "../../../guard";
 
 export const metadata = { title: "Preview profile changes" };
@@ -33,7 +34,7 @@ export default async function RevisionPreviewPage({ params }) {
         Preview of {found.tutorName}&apos;s submitted changes ({found.revision.status}). Not public.{" "}
         <a href={adminPaths.revision(found.revision.id)} className="font-medium underline underline-offset-2">Back to review</a>
       </div>
-      <PublicProfileView tutor={tutor} docs={found.draftDocs.map((d) => ({ ...d, path: d.path || d.stagedPath || "" }))} reviews={reviews} preview />
+      <PublicProfileView tutor={tutor} docs={found.draftDocs.map((d) => ({ ...d, path: d.path || d.stagedPath || "" }))} reviews={reviews} coveredSuburbs={coveredSuburbs(tutor)} placesAttribution={PLACES_ATTRIBUTION} preview />
     </div>
   );
 }

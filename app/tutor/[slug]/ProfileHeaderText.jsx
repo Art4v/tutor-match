@@ -3,6 +3,7 @@ import { Icon } from "@/components/Icon";
 import { MarksSeal, VerifiedTick } from "@/components/ui";
 import { InlineMarkdown } from "@/components/RichText";
 import { yearRangeLabel } from "@/lib/yearLevels";
+import { graduateSchool } from "@/lib/seo/profileSeo";
 
 /**
  * Header identity block. Name/tagline/meta sit on the left and the at-a-glance
@@ -10,6 +11,8 @@ import { yearRangeLabel } from "@/lib/yearLevels";
  * one band rather than a stack split by a divider.
  */
 export function ProfileHeaderText({ tutor, deliveryLabel }) {
+  // "<School> graduate": also in the meta description, for school searches.
+  const school = graduateSchool(tutor);
   const stats = [];
   if (tutor.yearsTutoring != null) {
     stats.push({
@@ -82,6 +85,13 @@ export function ProfileHeaderText({ tutor, deliveryLabel }) {
         {tutor.bio && (
           <div className="text-[17px] mt-[5px] break-words" style={{ color: "var(--ink-muted)" }}>
             <InlineMarkdown text={tutor.bio} />
+          </div>
+        )}
+
+        {school && (
+          <div className="flex items-center gap-1.5 text-[14px] mt-2" style={{ color: "var(--ink-muted)" }}>
+            <Icon name="graduation" size={14} />
+            {school} Graduate
           </div>
         )}
 

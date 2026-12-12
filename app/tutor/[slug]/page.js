@@ -13,22 +13,26 @@ import { JsonLd } from "@/components/JsonLd";
 import { tutorJsonLd } from "@/lib/seo/schema";
 import { subjectLabel } from "@/lib/subjects";
 import { stateName } from "@/lib/states";
+import { profileTitle, graduateSchool } from "@/lib/seo/profileSeo";
+import { coveredSuburbs, PLACES_ATTRIBUTION } from "@/lib/geo/coveredSuburbs";
 
 export async function generateMetadata({ params }) {
   const supabase = createSupabaseServerClient();
   const tutor = await getTutorBySlug(supabase, params.slug);
-  // Plain-string title flows through the root template -> "MatchTutor · <name>".
   // No match -> {} falls back to the "MatchTutor" default (page calls notFound).
   if (!tutor?.name) return {};
   const description = tutorDescription(tutor);
   const path = `/tutor/${tutor.slug}`;
+  // Absolute, so the root "MatchTutor · %s" template does not wrap it: the
+  // search-shaped title (lib/seo/profileSeo.js) already ends "| MatchTutor".
+  const title = profileTitle(tutor);
   return {
-    title: tutor.name,
+    title: { absolute: title },
     description,
     alternates: { canonical: path },
     openGraph: {
       type: "profile",
-      title: `MatchTutor · ${tutor.name}`,
+      title,
       description,
       url: path,
       ...(tutor.avatarImg ? { images: [tutor.avatarImg] } : {}),
@@ -37,13 +41,15 @@ export async function generateMetadata({ params }) {
 }
 
 // One factual sentence for the meta description and link previews: the
-// tagline when there is one, then subjects, location and ATAR as listed.
+// tagline when there is one, then subjects, location, high school and ATAR.
 function tutorDescription(tutor) {
+  const school = graduateSchool(tutor);
   const subjects = tutor.subjects.slice(0, 3).map((s) => subjectLabel(s));
   const where = [tutor.suburb, stateName(tutor.city)].filter(Boolean).join(", ");
   const facts = [
     subjects.length ? `${subjects.join(", ")} tutor` : "Private tutor",
     where ? `based in ${where}` : null,
+    school ? `${school} graduate` : null,
     tutor.atar ? `ATAR ${Number(tutor.atar).toFixed(2)}` : null,
   ].filter(Boolean).join(", ");
   const tagline = tutor.bio.trim();
@@ -99,10 +105,14 @@ export default async function ProfilePage({ params }) {
     ? await getCompanyBySlug(supabase, tutor.company.slug)
     : null;
 
+  // Every suburb inside the in-person radius, computed here on the server
+  // (the place file must never reach a client bundle) and passed down.
+  const suburbs = coveredSuburbs(tutor);
+
   return (
     <TutorBlockProvider tutorId={tutor.id} tutorName={tutor.name}>
-      <JsonLd data={tutorJsonLd(tutor)} />
-      <PublicProfileView tutor={tutor} docs={docs} reviews={reviews} company={company} similar={similar} />
+      <JsonLd data={tutorJsonLd(tutor, suburbs)} />
+      <PublicProfileView tutor={tutor} docs={docs} reviews={reviews} company={company} similar={similar} coveredSuburbs={suburbs} placesAttribution={PLACES_ATTRIBUTION} />
     </TutorBlockProvider>
   );
 }
