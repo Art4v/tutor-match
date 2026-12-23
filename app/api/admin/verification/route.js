@@ -62,10 +62,10 @@ export async function POST(request) {
       type: "verification_approved",
       title: withMarks ? "You're verified, marks included ✓" : "You're verified ✓",
       body: withMarks
-        ? "Your profile now shows the verified badge and the marks verified seal, and ranks at the top of search."
+        ? "Your profile is now verified and shows the marks verified seal, and ranks at the top of search."
         : "Your profile now shows the verified badge and ranks higher in search.",
       email: {
-        subject: "You're verified on MatchTutor ✓",
+        subject: withMarks ? "You're verified on MatchTutor, marks included ✓" : "You're verified on MatchTutor ✓",
         html: withMarks ? userApprovedWithMarksEmail({ name, profileUrl }) : userApprovedEmail({ name, profileUrl }),
       },
     });
