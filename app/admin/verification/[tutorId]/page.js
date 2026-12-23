@@ -63,7 +63,7 @@ export default async function VerificationDetailPage({ params }) {
         await lastActionFor(supabase, "tutor", tutor.id, "marks_")
       );
   const requestedAt = marksPending ? tutor.marks_requested_at : tutor.verification_requested_at;
-  const { docs, purgePending } = await getVerificationDocsForAdmin(admin, tutor.id);
+  const { docs, links, purgePending } = await getVerificationDocsForAdmin(admin, tutor.id);
 
   return (
     <>
@@ -104,7 +104,7 @@ export default async function VerificationDetailPage({ params }) {
                   ? "Private to admins. Deleted automatically when you grant the seal. Kept for the tutor's next request if you decline."
                   : "Private to admins. Deleted automatically when you approve, with or without the seal. Kept for the tutor's next request if you reject."}
               </p>
-              <SupportingDocumentsList docs={docs} />
+              <SupportingDocumentsList docs={docs} links={links} />
             </div>
           )}
 
