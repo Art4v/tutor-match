@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
 
@@ -25,10 +25,13 @@ const TONES = {
  * the server re-renders the item in its decided state.
  *
  * action: { key, label, busyLabel, doneText, tone, icon, body, path?,
- *           confirmWord? (must be typed before it runs) }
+ *           confirmWord? (must be typed before it runs),
+ *           requireReason? (disabled until the note has text; the route
+ *           still enforces it) }
  */
 export function DecisionPanel({ endpoint, body = {}, actions, reasonLabel = "Note (optional)", reasonHint, layout = "row" }) {
   const router = useRouter();
+  const uid = useId(); // two panels can share a page
   const [reason, setReason] = useState("");
   const [running, setRunning] = useState(null); // action key
   const [armed, setArmed] = useState(null); // action key awaiting its confirm word
@@ -92,11 +95,11 @@ export function DecisionPanel({ endpoint, body = {}, actions, reasonLabel = "Not
 
   return (
     <div>
-      <label className="block text-[13px] font-medium text-slate-700 mb-1.5" htmlFor="admin-reason">
+      <label className="block text-[13px] font-medium text-slate-700 mb-1.5" htmlFor={`${uid}-reason`}>
         {reasonLabel}
       </label>
       <textarea
-        id="admin-reason"
+        id={`${uid}-reason`}
         value={reason}
         onChange={(e) => setReason(e.target.value.slice(0, MAX_REASON))}
         rows={2}
@@ -113,11 +116,11 @@ export function DecisionPanel({ endpoint, body = {}, actions, reasonLabel = "Not
 
       {armedAction ? (
         <div className="mt-3" style={{ background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 12, padding: 14 }}>
-          <label className="block text-[13px] text-slate-700 mb-2" htmlFor="admin-confirm">
+          <label className="block text-[13px] text-slate-700 mb-2" htmlFor={`${uid}-confirm`}>
             Type <span className="font-medium">{armedAction.confirmWord}</span> to confirm. This can&apos;t be undone.
           </label>
           <input
-            id="admin-confirm"
+            id={`${uid}-confirm`}
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             autoComplete="off"
@@ -141,7 +144,13 @@ export function DecisionPanel({ endpoint, body = {}, actions, reasonLabel = "Not
       ) : (
         <div className={`mt-3 flex gap-2.5 ${layout === "column" ? "flex-col" : "flex-col sm:flex-row"}`}>
           {actions.map((action) => (
-            <ActionButton key={action.key} tone={action.tone} icon={action.icon} onClick={() => run(action)} disabled={busy}>
+            <ActionButton
+              key={action.key}
+              tone={action.tone}
+              icon={action.icon}
+              onClick={() => run(action)}
+              disabled={busy || (action.requireReason && !reason.trim())}
+            >
               {running === action.key ? action.busyLabel || "Working…" : action.label}
             </ActionButton>
           ))}

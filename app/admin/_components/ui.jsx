@@ -171,6 +171,11 @@ export function HistoryList({ rows, empty = "Nothing yet." }) {
               <div className="shrink-0 text-[12.5px] text-slate-400">{formatDateTime(row.created_at)}</div>
             </div>
             {row.reason && <div className="text-[13px] text-slate-500 mt-1 whitespace-pre-wrap">Note: {row.reason}</div>}
+            {row.action === "managed_tutor_published" && (
+              <div className="text-[13px] text-slate-500 mt-1">
+                Badge: {row.details?.marks ? "marks verified seal" : "verified tick"}
+              </div>
+            )}
             {row.action === "managed_avatar_imported" && row.details?.source_url && (
               <div className="text-[13px] text-slate-500 mt-1 break-all">Source: {row.details.source_url}</div>
             )}

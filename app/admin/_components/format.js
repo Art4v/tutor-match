@@ -50,6 +50,8 @@ export const ACTION_LABELS = {
   managed_setup_resent: "Resent approval email",
   managed_setup_recalled: "Recalled profile from tutor",
   managed_tutor_verified: "Verified tutor and ended setup",
+  managed_tutor_published: "Published managed tutor",
+  managed_documents_requested: "Requested documents from tutor",
   marks_granted: "Granted marks verified seal",
   marks_declined: "Declined marks verification",
   marks_revoked: "Removed marks verified seal",
