@@ -17,7 +17,7 @@
 --   * public.profiles  ->  public.tutor_profiles  ->  its child tables
 --     (tutor_subjects, tutor_packages, tutor_experience, tutor_education,
 --      tutor_documents, tutor_profile_revisions (0072),
---      tutor_invite_materials (0076))
+--      tutor_verification_documents (0079), tutor_managed_setup (0081))
 --   * public.student_profiles  ->  saved_tutors, reviews they wrote
 --   * conversations either side, messages they sent, message_reactions,
 --     blocked_users either side, reports either side, reviews of them
@@ -37,8 +37,8 @@
 -- folder in Studio -> Storage in every bucket it names. Every bucket is keyed
 -- `<uid>/...`: profile-images, tutor-docs (PUBLIC, fetchable by raw URL until
 -- removed), blog-images (PUBLIC, and still referenced by any article that
--- survives above), profile-staging and tutor-invite-materials (both private,
--- but the invite materials are personal documents, so do remove them).
+-- survives above), profile-staging and verification-documents (both private,
+-- but the supporting documents are personal, so do remove them).
 --
 -- WHAT IT PRESERVES:
 --   * Every other user and all their data.
@@ -77,7 +77,7 @@ union all select 'tutor_experience',     count(*) from public.tutor_experience  
 union all select 'tutor_education',      count(*) from public.tutor_education         where tutor_id = current_setting('reset.user_id')::uuid
 union all select 'tutor_documents',      count(*) from public.tutor_documents         where tutor_id = current_setting('reset.user_id')::uuid
 union all select 'tutor_profile_revisions', count(*) from public.tutor_profile_revisions where tutor_id = current_setting('reset.user_id')::uuid
-union all select 'tutor_invite_materials',  count(*) from public.tutor_invite_materials  where tutor_id = current_setting('reset.user_id')::uuid
+union all select 'tutor_verification_documents', count(*) from public.tutor_verification_documents where tutor_id = current_setting('reset.user_id')::uuid
 union all select 'saved_tutors',         count(*) from public.saved_tutors            where current_setting('reset.user_id')::uuid in (student_id, tutor_id)
 union all select 'reviews',              count(*) from public.reviews                 where current_setting('reset.user_id')::uuid in (student_id, tutor_id)
 union all select 'conversations',        count(*) from public.conversations           where current_setting('reset.user_id')::uuid in (student_id, tutor_id)
@@ -91,5 +91,5 @@ union all select 'ai_usage',             count(*) from public.ai_usage          
 -- blocked in SQL; remove them via Studio -> Storage).
 select bucket_id, name, id
 from storage.objects
-where bucket_id in ('profile-images', 'tutor-docs', 'blog-images', 'profile-staging', 'tutor-invite-materials')
+where bucket_id in ('profile-images', 'tutor-docs', 'blog-images', 'profile-staging', 'verification-documents')
   and (storage.foldername(name))[1] = current_setting('reset.user_id');
