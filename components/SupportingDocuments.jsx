@@ -8,6 +8,9 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { lockScroll, unlockScroll } from "@/lib/scrollLock";
 import {
   MAX_VERIFICATION_DOCS,
+  MAX_VERIFICATION_LINKS,
+  MAX_VERIFICATION_LINK_LENGTH,
+  addVerificationLink,
   listVerificationDocs,
   removeVerificationDoc,
   uploadVerificationDoc,
@@ -15,13 +18,27 @@ import {
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp,image/gif";
 
-// Private supporting documents on a verification request (0079). Files upload
-// as soon as they are added. The state lives in this hook, owned by
-// RequestVerification, so the profile card can show a count and an upload keeps
-// running after its modal closes.
+// Private supporting documents (0079) and links (0086): for a verification or
+// seal request, and for a managed tutor before Publish. Files upload and links
+// save as soon as they are added. The state lives in this hook, owned by the
+// card that shows it, so the card can show a count and an upload keeps running
+// after its modal closes.
+
+/** "2 files and 1 link", "1 file", "No files added yet". */
+export function savedSummary(state, empty = "No files added yet") {
+  const f = state.docs.length;
+  const l = state.links.length;
+  const parts = [];
+  if (f) parts.push(`${f} ${f === 1 ? "file" : "files"}`);
+  if (l) parts.push(`${l} ${l === 1 ? "link" : "links"}`);
+  return parts.length ? parts.join(" and ") : empty;
+}
+
 export function useSupportingDocs(enabled) {
   const [supabase] = useState(() => createSupabaseBrowserClient());
   const [docs, setDocs] = useState([]);
+  const [links, setLinks] = useState([]); // [{ id, url, label }]
+  const [addingLink, setAddingLink] = useState(false);
   const [loading, setLoading] = useState(enabled);
   const [uploading, setUploading] = useState([]); // [{ key, name }]
   const [removing, setRemoving] = useState([]); // doc ids
@@ -35,6 +52,7 @@ export function useSupportingDocs(enabled) {
     const res = await listVerificationDocs();
     if (res.ok) {
       setDocs(res.docs);
+      setLinks(res.links);
       docCount.current = res.docs.length;
       setLoadError("");
     } else {
@@ -85,13 +103,64 @@ export function useSupportingDocs(enabled) {
     }
   };
 
-  return { docs, loading, uploading, removing, errors, loadError, add, remove, busy: uploading.length > 0 };
+  // Resolves to true when the link was saved, so the field can clear.
+  const addLink = async (raw) => {
+    setErrors([]);
+    if (links.length >= MAX_VERIFICATION_LINKS) {
+      setErrors([{ name: "Link", message: `Up to ${MAX_VERIFICATION_LINKS} links.` }]);
+      return false;
+    }
+    setAddingLink(true);
+    const res = await addVerificationLink(supabase, raw);
+    setAddingLink(false);
+    if (!res.ok) {
+      setErrors([{ name: "Link", message: res.error }]);
+      return false;
+    }
+    setLinks((list) => [...list, { id: res.id, url: res.url, label: null }]);
+    return true;
+  };
+
+  const removeLink = async (link) => {
+    setErrors([]);
+    setRemoving((list) => [...list, link.id]);
+    const res = await removeVerificationDoc(link.id);
+    setRemoving((list) => list.filter((id) => id !== link.id));
+    if (res.ok) {
+      setLinks((list) => list.filter((l) => l.id !== link.id));
+    } else {
+      setErrors([{ name: "Link", message: res.error }]);
+    }
+  };
+
+  return {
+    docs,
+    links,
+    loading,
+    uploading,
+    removing,
+    errors,
+    loadError,
+    add,
+    remove,
+    addLink,
+    removeLink,
+    addingLink,
+    total: docs.length + links.length,
+    busy: uploading.length > 0 || addingLink,
+  };
 }
 
-/** The upload zone and file list. `readOnly` while a request is under review. */
+/** The upload zone, file list and links. `readOnly` while a request is under review. */
 export function SupportingDocumentsPanel({ state, readOnly = false }) {
-  const { docs, uploading, removing, errors, loadError, add, remove } = state;
+  const { docs, links, uploading, removing, errors, loadError, add, remove, addLink, removeLink, addingLink } = state;
   const [dragging, setDragging] = useState(false);
+  const [linkDraft, setLinkDraft] = useState("");
+  const linksFull = links.length >= MAX_VERIFICATION_LINKS;
+  const submitLink = async () => {
+    if (!linkDraft.trim() || addingLink) return;
+    if (await addLink(linkDraft)) setLinkDraft("");
+  };
   const inputRef = useRef(null);
   const full = docs.length + uploading.length >= MAX_VERIFICATION_DOCS;
 
@@ -183,6 +252,65 @@ export function SupportingDocumentsPanel({ state, readOnly = false }) {
         </ul>
       )}
 
+      {(links.length > 0 || !readOnly) && (
+        <div className="mt-4">
+          <div className="flex items-center gap-2 mb-1.5">
+            <h4 className="text-[12.5px] font-medium text-slate-700">Links</h4>
+            <span className="ml-auto text-[11px] text-slate-400 tabular-nums">
+              {links.length}/{MAX_VERIFICATION_LINKS}
+            </span>
+          </div>
+          {!readOnly && !linksFull && (
+            <div className="flex items-center gap-2">
+              <input
+                type="url"
+                value={linkDraft}
+                onChange={(e) => setLinkDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    submitLink();
+                  }
+                }}
+                placeholder="https://www.linkedin.com/in/you"
+                maxLength={MAX_VERIFICATION_LINK_LENGTH}
+                aria-label="Add a link"
+                className="flex-1 min-w-0 h-9 px-3 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none"
+                style={{ border: "1px solid var(--paper-line)", borderRadius: 8, background: "var(--paper-card)" }}
+              />
+              <Button type="button" variant="outline" size="sm" onClick={submitLink} disabled={!linkDraft.trim() || addingLink}>
+                {addingLink ? "Adding…" : "Add"}
+              </Button>
+            </div>
+          )}
+          {links.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {links.map((link) => (
+                <li key={link.id} className="flex items-center gap-2 px-2.5 py-1.5 text-[12.5px]" style={{ background: "var(--bg-soft)", borderRadius: 8 }}>
+                  <Icon name="globe" size={13} className="shrink-0 text-slate-400" />
+                  <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="flex-1 min-w-0 truncate" style={{ color: "var(--accent)" }}>
+                    {link.label || link.url}
+                  </a>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      onClick={() => removeLink(link)}
+                      disabled={removing.includes(link.id)}
+                      title="Remove"
+                      aria-label={`Remove ${link.url}`}
+                      className="shrink-0 inline-flex items-center justify-center text-slate-400 hover:text-red-600 disabled:opacity-50 transition-colors"
+                      style={{ width: 20, height: 20 }}
+                    >
+                      <Icon name="trash" size={12.5} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       {loadError && <p className="mt-1.5 text-[12px]" style={{ color: "#DC2626" }}>{loadError}</p>}
       {errors.map((err, i) => (
         <p key={i} className="mt-1.5 text-[12px]" style={{ color: "#DC2626" }}>
@@ -196,7 +324,7 @@ export function SupportingDocumentsPanel({ state, readOnly = false }) {
 /** The profile card's version of the panel. */
 // `note` replaces the default line under the title while the files are
 // editable (the marks verified seal request, 0083, deletes on a different event).
-export function SupportingDocumentsModal({ state, readOnly = false, onClose, note }) {
+export function SupportingDocumentsModal({ state, readOnly = false, onClose, note, title = "Supporting documentation" }) {
   useEffect(() => {
     lockScroll();
     const onKey = (e) => {
@@ -225,7 +353,7 @@ export function SupportingDocumentsModal({ state, readOnly = false, onClose, not
       >
         <div className="flex items-center gap-2">
           <h2 id="supporting-docs-title" className="text-[18px] font-light text-slate-800 tracking-tight">
-            Supporting documentation
+            {title}
           </h2>
           <span className="ml-auto text-[11px] text-slate-400 tabular-nums">
             {state.docs.length}/{MAX_VERIFICATION_DOCS}

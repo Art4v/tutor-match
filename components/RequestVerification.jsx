@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useState } from "react";
 import { Icon } from "./Icon";
 import { Button, VerifiedTick } from "./ui";
-import { SupportingDocumentsModal, SupportingDocumentsPanel, useSupportingDocs } from "./SupportingDocuments";
+import { SupportingDocumentsModal, SupportingDocumentsPanel, savedSummary, useSupportingDocs } from "./SupportingDocuments";
 import { RequestMarksVerification } from "./RequestMarksVerification";
 
 // Shared "Request verification" card. Used in the /settings sidebar and as the
@@ -35,8 +35,7 @@ export function RequestVerification({ status: initialStatus = "none", completion
 
   const docs = useSupportingDocs(!!docsMode && status !== "verified");
   const locked = status === "pending";
-  const count = docs.docs.length;
-  const fileWord = `${count} ${count === 1 ? "file" : "files"}`;
+  const count = docs.total; // files and links (0086)
 
   const request = async () => {
     setWorking(true);
@@ -98,7 +97,7 @@ export function RequestVerification({ status: initialStatus = "none", completion
                     : "Highly recommended. Only MatchTutor admins can see these, and they're deleted once you're verified."}
                 </p>
                 <p className="text-[12px] font-medium mt-1.5" style={{ color: count > 0 || docs.busy ? "var(--accent)" : "var(--ink-graphite)" }}>
-                  {docs.busy ? "Uploading…" : count > 0 ? `${fileWord} ${locked ? "sent" : "saved"}` : "No files added yet"}
+                  {docs.busy ? "Uploading…" : count > 0 ? `${savedSummary(docs)} ${locked ? "sent" : "saved"}` : "No files added yet"}
                 </p>
               </div>
             </div>

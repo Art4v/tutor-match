@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { Icon } from "./Icon";
 import { Button, MarksSeal } from "./ui";
-import { SupportingDocumentsModal, useSupportingDocs } from "./SupportingDocuments";
+import { SupportingDocumentsModal, savedSummary, useSupportingDocs } from "./SupportingDocuments";
 
 // The "marks verified" seal block (0083), shown inside RequestVerification
 // once a tutor is verified. A verified tutor attaches private supporting
@@ -23,8 +23,7 @@ export function RequestMarksVerification({ status: initialStatus = "none" }) {
   const held = status === "verified";
   const locked = status === "pending";
   const docs = useSupportingDocs(!held);
-  const count = docs.docs.length;
-  const fileWord = `${count} ${count === 1 ? "file" : "files"}`;
+  const count = docs.total; // files and links (0086)
 
   const send = async (method, fallback) => {
     setWorking(true);
@@ -91,7 +90,7 @@ export function RequestMarksVerification({ status: initialStatus = "none" }) {
                       : "Only MatchTutor admins can see these, and they're deleted once your marks are verified."}
                   </p>
                   <p className="text-[12px] font-medium mt-1.5" style={{ color: count > 0 || docs.busy ? "var(--accent)" : "var(--ink-graphite)" }}>
-                    {docs.busy ? "Uploading…" : count > 0 ? `${fileWord} ${locked ? "sent" : "saved"}` : "No files added yet"}
+                    {docs.busy ? "Uploading…" : count > 0 ? `${savedSummary(docs)} ${locked ? "sent" : "saved"}` : "No files added yet"}
                   </p>
                 </div>
               </div>
