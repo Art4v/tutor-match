@@ -342,8 +342,8 @@ function ManagedProfileCard({ showToast }) {
         subtitle="The MatchTutor team is setting up your tutor profile for you."
       />
       <p className="text-[13.5px] text-slate-600 leading-[1.6]">
-        While this is on, our team edits your profile and it stays hidden. When it is ready we send it to you
-        to approve, then verify you and make it public. After that the profile is yours to manage.
+        While this is on, our team edits your profile and it stays hidden. When it is ready we verify you and
+        publish it, and from then on the profile is yours to manage.
       </p>
       <div className="mt-5">
         <Button variant="outline" size="lg" onClick={() => setOpen(true)}>
@@ -353,7 +353,7 @@ function ManagedProfileCard({ showToast }) {
       {open && (
         <ConfirmModal
           title="Set up your profile yourself?"
-          body="You'll edit your profile yourself from now on, and choose when it is shown. You won't be verified, so you'll need to request verification when you're ready. Any approval you have given is cancelled, and the documents, links and note you sent us will be deleted. You can't turn this back on from here."
+          body="You'll edit your profile yourself from now on, and choose when it is shown. You won't be verified, so you'll need to request verification when you're ready. Your note to our team will be deleted. Any documents and links you added stay with you as supporting documents for that request. You can't turn this back on from here."
           confirmLabel="Set up my profile myself"
           confirmingLabel="Saving…"
           busy={busy}
