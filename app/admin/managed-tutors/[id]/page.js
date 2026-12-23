@@ -10,21 +10,17 @@ import { RetryPurgeButton } from "../../_components/RetryPurgeButton";
 import { SupportingDocumentsList } from "../../_components/SupportingDocumentsList";
 import { formatDate, formatDateTime } from "../../_components/format";
 import { getVerificationDocsForAdmin } from "@/lib/admin/verificationDocs";
-import { EDITABLE_STAGES } from "@/app/api/admin/managed-tutors/shared";
-import { STAGE_LABELS, STAGE_TONES } from "../stages";
 
 export const metadata = { title: "Managed tutor" };
 
-// One tutor in managed setup (0076, 0081): what they sent at signup and their
-// note (both private), the editor link, and the one Setup panel whose actions
-// follow the stage:
-//   setup / changes_requested -> Send to tutor
-//   sent                      -> Resend email, Recall
-//   approved                  -> Verify tutor, Recall
-// Signed URLs for the private files last 10 minutes; reload for fresh ones.
-// A tutor who is no longer managed (verified and released, or opted out) is
-// redirected to their account page, which is also where the refresh after
-// Verify tutor and old History links land.
+// One tutor in managed setup (0076, 0081, 0086): their private files and links
+// and their note, the editor link, and two panels:
+//   Publish            verified, or verified with the marks verified seal; makes
+//                      the profile public and ends management in one step.
+//   Request documents  tells the tutor what else to add (never blocks Publish).
+// A tutor who is no longer managed (published, or opted out) is redirected to
+// their account page, which is also where the refresh after Publish and old
+// History links land.
 export default async function ManagedTutorPage({ params }) {
   const { supabase, admin } = await requireAdmin();
   if (!admin) notFound();
@@ -36,52 +32,8 @@ export default async function ManagedTutorPage({ params }) {
     notFound();
   }
   const history = await listHistory(supabase, { targetType: "tutor", targetId: tutor.id, pageSize: 20 });
-  const { docs: supportingDocs, purgePending } = await getVerificationDocsForAdmin(admin, tutor.id);
+  const { docs, links, purgePending } = await getVerificationDocsForAdmin(admin, tutor.id);
   const { setup } = tutor;
-  const editable = EDITABLE_STAGES.includes(setup.stage);
-
-  const recall = {
-    key: "recall",
-    path: "recall",
-    label: "Recall to edit",
-    busyLabel: "Recalling…",
-    tone: "neutral",
-    icon: "pencil",
-    body: {},
-    doneText: "Recalled. You can edit the profile again.",
-  };
-  const setupPanel = {
-    setup: {
-      lead: "Edit the profile until it is ready, then send it to the tutor. They are emailed a link to review and approve it.",
-      reasonLabel: "Message to the tutor (optional)",
-      reasonHint: "Shown in their email and on their profile.",
-      actions: [{ key: "send", path: "send", label: "Send to tutor", busyLabel: "Sending…", tone: "primary", icon: "send", body: {}, doneText: "Sent to the tutor for approval." }],
-    },
-    changes_requested: {
-      lead: "The tutor asked for changes. Edit the profile, then send it to them again.",
-      reasonLabel: "Message to the tutor (optional)",
-      reasonHint: "Shown in their email and on their profile.",
-      actions: [{ key: "send", path: "send", label: "Send to tutor again", busyLabel: "Sending…", tone: "primary", icon: "send", body: {}, doneText: "Sent to the tutor for approval." }],
-    },
-    sent: {
-      lead: `Awaiting the tutor since ${formatDateTime(setup.sentAt)}${setup.emailedAt && setup.emailedAt !== setup.sentAt ? ` (last emailed ${formatDateTime(setup.emailedAt)})` : ""}. The profile is locked while it is with them.`,
-      reasonLabel: "Note (optional)",
-      reasonHint: "For a recall: included in the tutor's email.",
-      actions: [
-        { key: "resend", path: "resend", label: "Resend email", busyLabel: "Sending…", tone: "primary", icon: "send", body: {}, doneText: "Email sent again." },
-        recall,
-      ],
-    },
-    approved: {
-      lead: `The tutor approved this profile on ${formatDateTime(setup.respondedAt)}. Verify tutor makes it verified and public and hands it back to them. Recall cancels their approval.`,
-      reasonLabel: "Note (optional)",
-      reasonHint: "Included in the tutor's email.",
-      actions: [
-        { key: "verify", path: "verify", label: "Verify tutor", busyLabel: "Verifying…", tone: "primary", icon: "shield-check", body: {}, doneText: "Tutor verified. Their profile is public and setup has ended." },
-        recall,
-      ],
-    },
-  }[setup.stage];
 
   return (
     <>
@@ -92,8 +44,10 @@ export default async function ManagedTutorPage({ params }) {
           <div className="pt-5">
             <Inset>
               <div className="flex flex-wrap gap-1.5 mb-2">
-                <Chip tone={STAGE_TONES[setup.stage]}>{STAGE_LABELS[setup.stage]}</Chip>
+                <Chip tone="warn">Setting up</Chip>
                 <Chip tone="muted">Hidden</Chip>
+                {setup.docsState === "requested" && <Chip tone="muted">Documents requested</Chip>}
+                {setup.docsState === "sent" && <Chip tone="good">Documents sent</Chip>}
                 {!tutor.emailConfirmed && <Chip tone="warn">Email not confirmed</Chip>}
                 {tutor.accountStatus === "disabled" && <Chip tone="bad">Disabled</Chip>}
               </div>
@@ -107,19 +61,13 @@ export default async function ManagedTutorPage({ params }) {
               </dl>
               {!tutor.emailConfirmed && (
                 <p className="text-[12.5px] text-slate-500 mt-2">
-                  They need to confirm their email before they can sign in to approve the profile, and before you can verify them.
+                  They need to confirm their email before you can publish them, since unconfirmed accounts never appear publicly.
                 </p>
               )}
               <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3 text-[13px]">
-                {editable ? (
-                  <Link href={adminPaths.managedTutorEdit(tutor.id)} className="inline-flex items-center gap-1.5 font-medium" style={{ color: "var(--accent)" }}>
-                    <Icon name="pencil" size={13} /> Edit profile
-                  </Link>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 text-slate-500">
-                    <Icon name="pencil" size={13} /> Locked while it is with the tutor
-                  </span>
-                )}
+                <Link href={adminPaths.managedTutorEdit(tutor.id)} className="inline-flex items-center gap-1.5 font-medium" style={{ color: "var(--accent)" }}>
+                  <Icon name="pencil" size={13} /> Edit profile
+                </Link>
                 <Link href={adminPaths.user(tutor.id)} className="inline-flex items-center gap-1.5" style={{ color: "var(--accent)" }}>
                   Account
                 </Link>
@@ -128,18 +76,25 @@ export default async function ManagedTutorPage({ params }) {
           </div>
         </Panel>
 
-        {setup.changeNote && (
-          <Panel title="Changes requested" lead={`From the tutor${setup.respondedAt ? `, ${formatDateTime(setup.respondedAt)}` : ""}.`}>
-            <p className="text-[13.5px] text-slate-700 whitespace-pre-wrap break-words">{setup.changeNote}</p>
-          </Panel>
-        )}
+        <Panel
+          title="Documents and links"
+          lead={
+            setup.docsSentAt
+              ? `Private to admins. The tutor last pressed Send to the team on ${formatDateTime(setup.docsSentAt)}. Deleted automatically when you publish.`
+              : `Private to admins. The tutor can add more at any time before you publish${tutor.materialsSubmittedAt ? "" : ", and hasn't finished the Quick join documents step yet"}. Deleted automatically when you publish.`
+          }
+        >
+          <SupportingDocumentsList docs={docs} links={links} />
+        </Panel>
+
+        {purgePending > 0 && <RetryPurgeButton tutorId={tutor.id} count={purgePending} />}
 
         <Panel
           title="Tutor's note"
           lead={
             setup.tutorNote
               ? `Private to admins. Last changed ${formatDateTime(setup.tutorNoteUpdatedAt)}. The tutor can rewrite it at any time.`
-              : "The tutor can leave one note for the team at any time during setup."
+              : "The tutor can leave one note for the team at any time before you publish."
           }
         >
           {setup.tutorNote ? (
@@ -149,79 +104,82 @@ export default async function ManagedTutorPage({ params }) {
           )}
         </Panel>
 
-        <Panel
-          title="Sent at signup"
-          lead={
-            tutor.materialsSubmittedAt
-              ? `Private to admins. Sent ${formatDate(tutor.materialsSubmittedAt)}.`
-              : "The tutor hasn't finished the documents step yet."
-          }
-        >
-          {tutor.documents.length === 0 && tutor.links.length === 0 ? (
-            <p className="text-[13.5px] text-slate-500">Nothing was attached.</p>
-          ) : (
-            <div className="space-y-4">
-              {tutor.documents.length > 0 && (
-                <ul className="space-y-1.5">
-                  {tutor.documents.map((d) => (
-                    <li key={d.id} className="flex items-center gap-2 text-[13.5px]">
-                      <Icon name="file-text" size={14} className="text-slate-400 shrink-0" />
-                      {d.url ? (
-                        <a href={d.url} target="_blank" rel="noreferrer" className="truncate" style={{ color: "var(--accent)" }}>
-                          {d.title}
-                        </a>
-                      ) : (
-                        <span className="truncate text-slate-700">{d.title} (unavailable)</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {tutor.links.length > 0 && (
-                <ul className="space-y-1.5">
-                  {tutor.links.map((l) => (
-                    <li key={l.id} className="flex items-center gap-2 text-[13.5px] min-w-0">
-                      <Icon name="globe" size={14} className="text-slate-400 shrink-0" />
-                      {/* Tutor-supplied: shown raw, opened with no referrer or opener. */}
-                      <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="break-all" style={{ color: "var(--accent)" }}>
-                        {l.url}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </Panel>
-
-        {supportingDocs.length > 0 && (
-          <Panel title="Supporting documents" lead="Private to admins, from a verification request. Deleted automatically when this tutor is verified.">
-            <SupportingDocumentsList docs={supportingDocs} />
+        {setup.changeNote && (
+          <Panel title="Earlier change request" lead="Sent by the tutor under the previous review flow, before profiles were published directly.">
+            <p className="text-[13.5px] text-slate-700 whitespace-pre-wrap break-words">{setup.changeNote}</p>
           </Panel>
         )}
 
-        {purgePending > 0 && <RetryPurgeButton tutorId={tutor.id} count={purgePending} />}
-
         {tutor.isAdmin ? null : (
-          <Panel title="Setup" lead={setupPanel.lead}>
-            {setup.stage === "sent" && setup.adminMessage && (
-              <p className="text-[13px] text-slate-500 mb-3 whitespace-pre-wrap break-words">
-                <span className="font-medium text-slate-700">Your message:</span> {setup.adminMessage}
-              </p>
-            )}
-            {setup.stage === "approved" && !tutor.emailConfirmed ? (
-              <p className="text-[13.5px] text-slate-500">This tutor can&apos;t be verified until they confirm their email.</p>
-            ) : (
+          <>
+            <Panel
+              title="Request documents"
+              lead={
+                setup.docsState === "requested"
+                  ? `You asked on ${formatDate(setup.docsRequestedAt)}: "${setup.docsRequestMessage}". The tutor hasn't sent anything since. A new request replaces it.`
+                  : "Ask the tutor for more documentation. They are notified and emailed with your message, and can add files or links from their profile. This doesn't stop you publishing."
+              }
+            >
               <DecisionPanel
-                key={setup.stage}
+                key={`docs-${setup.docsRequestedAt ?? "none"}`}
                 endpoint="/api/admin/managed-tutors"
                 body={{ tutorId: tutor.id }}
-                reasonLabel={setupPanel.reasonLabel}
-                reasonHint={setupPanel.reasonHint}
-                actions={setupPanel.actions}
+                reasonLabel="Message to the tutor"
+                reasonHint="Required. Shown in their email and on their profile."
+                actions={[
+                  {
+                    key: "request",
+                    path: "request-documents",
+                    label: setup.docsState === "requested" ? "Send a new request" : "Request documents",
+                    busyLabel: "Sending…",
+                    tone: "neutral",
+                    icon: "file-text",
+                    body: {},
+                    requireReason: true,
+                    doneText: "Request sent to the tutor.",
+                  },
+                ]}
               />
-            )}
-          </Panel>
+            </Panel>
+
+            <Panel
+              title="Publish"
+              lead="Makes the profile verified and public in one step, and hands it to the tutor. From then on their changes go through the usual profile review. Choose the badge: the marks verified seal says we can fully support their marks."
+            >
+              {!tutor.emailConfirmed ? (
+                <p className="text-[13.5px] text-slate-500">This tutor can&apos;t be published until they confirm their email.</p>
+              ) : (
+                <DecisionPanel
+                  endpoint="/api/admin/managed-tutors"
+                  body={{ tutorId: tutor.id }}
+                  reasonLabel="Note to the tutor (optional)"
+                  reasonHint="Included in their email."
+                  actions={[
+                    {
+                      key: "publish",
+                      path: "publish",
+                      label: "Publish (verified)",
+                      busyLabel: "Publishing…",
+                      tone: "primary",
+                      icon: "shield-check",
+                      body: { marks: false },
+                      doneText: "Published with the verified badge. Management has ended.",
+                    },
+                    {
+                      key: "publish-marks",
+                      path: "publish",
+                      label: "Publish with marks seal",
+                      busyLabel: "Publishing…",
+                      tone: "primary",
+                      icon: "shield-check",
+                      body: { marks: true },
+                      doneText: "Published with the marks verified seal. Management has ended.",
+                    },
+                  ]}
+                />
+              )}
+            </Panel>
+          </>
         )}
 
         <Panel title="History" padded={false}>
