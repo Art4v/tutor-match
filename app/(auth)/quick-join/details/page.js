@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import InviteMaterialsForm from "./InviteMaterialsForm";
 
-// Step 2 of Quick join (0076/0077): the optional private documents and links,
-// sent once. Session-guarded and dynamic (unlike /quick-join itself); anyone with
-// nothing to do here goes on to their profile.
+// Step 2 of Quick join (0076/0077, reshaped by 0086): the optional private
+// documents, links and note, shown once. Session-guarded and dynamic (unlike
+// /quick-join itself); anyone with nothing to do here goes on to their profile,
+// where they can keep adding documents until the profile is published.
 export const dynamic = "force-dynamic";
 
 export const metadata = {

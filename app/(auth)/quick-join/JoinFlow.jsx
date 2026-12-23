@@ -395,7 +395,7 @@ function OptInPanel({ existing }) {
     <div className="space-y-5">
       <p className="text-[14px] text-slate-600 leading-[1.6]">
         {existing
-          ? "You're signed in to your tutor account. Our team will set up your profile for you. It will be hidden and you won't be able to edit it until you have approved it and we have verified you. Your details stay as they are, and a verification request you have open is withdrawn."
+          ? "You're signed in to your tutor account. Our team will set up your profile for you. It will be hidden and you won't be able to edit it until we verify you and publish it. Your details stay as they are, and a verification request you have open is withdrawn."
           : "You're signed in. Continue to create your tutor profile, which our team will set up for you."}
       </p>
       <ConsentBox checked={consent} onChange={setConsent} />
