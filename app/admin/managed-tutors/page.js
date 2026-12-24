@@ -1,4 +1,6 @@
-import { listManagedTutors } from "@/lib/supabase/adminDashboard";
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
+import { listManagedTutors, MANAGED_SORTS } from "@/lib/supabase/adminDashboard";
 import { adminPaths } from "@/lib/admin/urls";
 import { requireAdmin } from "../guard";
 import { PageHeader, Panel, QueueList, QueueRow, Chip } from "../_components/ui";
@@ -9,10 +11,22 @@ export const metadata = { title: "Managed tutors" };
 // Tutors in managed setup (0076, 0081, 0086): they joined through Quick join,
 // an admin sets up their hidden profile and publishes it, which makes it
 // verified and public and ends management. So everyone listed here is still
-// being set up; the nav badge counts them all.
-export default async function ManagedTutorsPage() {
+// being set up; the nav badge counts them all. Paged 50 at a time; the sort
+// and page live in the URL (?sort=, ?page=) like /admin/users.
+export default async function ManagedTutorsPage({ searchParams }) {
   const { admin } = await requireAdmin();
-  const tutors = admin ? await listManagedTutors(admin) : [];
+  const { tutors, total, page, pageSize, sort } = admin
+    ? await listManagedTutors(admin, { sort: (searchParams?.sort ?? "").toString(), page: searchParams?.page })
+    : { tutors: [], total: 0, page: 1, pageSize: 50, sort: MANAGED_SORTS[0].value };
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const hrefFor = (p) => {
+    const qs = new URLSearchParams();
+    if (sort !== MANAGED_SORTS[0].value) qs.set("sort", sort);
+    if (p > 1) qs.set("page", String(p));
+    const q = qs.toString();
+    return q ? `/admin/managed-tutors?${q}` : "/admin/managed-tutors";
+  };
+  const field = { height: 40, border: "1px solid var(--paper-line)", borderRadius: 10, outline: "none", background: "var(--paper-card)" };
 
   // "Unpublished changes": an admin has edited the profile. Nothing a managed
   // profile shows is live until Publish, so any edit is unpublished (this
@@ -48,11 +62,49 @@ export default async function ManagedTutorsPage() {
         lead="Tutors who joined through Quick join. Set up their profile, then publish it. Publishing verifies them (with the marks verified seal if you choose), makes the profile public and hands it to the tutor."
       />
       <Panel
-        title={<span className="inline-flex items-center gap-2">Setting up {tutors.length > 0 && <Chip tone="warn">{tutors.length}</Chip>}</span>}
+        title={<span className="inline-flex items-center gap-2">Setting up {total > 0 && <Chip tone="warn">{total}</Chip>}</span>}
         lead="Hidden profiles waiting to be published. Open one to edit it, ask the tutor for documents, or publish it."
         padded={false}
       >
+        {/* A plain GET form, so it works without JavaScript; a new sort starts at page 1. */}
+        <form className="py-4 flex items-center gap-2" action="/admin/managed-tutors">
+          <label htmlFor="managed-sort" className="text-[13px] text-slate-500 shrink-0">Sort by</label>
+          <select id="managed-sort" name="sort" defaultValue={sort} className="px-2.5 text-[14px] min-w-0 sm:w-[240px]" style={field}>
+            {MANAGED_SORTS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            className="font-medium text-[14px] text-white shrink-0"
+            style={{ background: "var(--accent)", borderRadius: 10, height: 40, padding: "0 16px" }}
+          >
+            Sort
+          </button>
+        </form>
         <QueueList items={tutors} empty="No tutors are being set up." renderRow={row} />
+        <div className="py-3 flex items-center justify-between text-[13px] text-slate-500" style={{ borderTop: "1px solid var(--paper-line)" }}>
+          <span>
+            {total} {total === 1 ? "tutor" : "tutors"}
+          </span>
+          {pages > 1 && (
+            <span className="inline-flex items-center gap-3">
+              {page > 1 && (
+                <Link href={hrefFor(page - 1)} className="inline-flex items-center gap-1" style={{ color: "var(--accent)" }}>
+                  <Icon name="chevron-left" size={14} /> Previous
+                </Link>
+              )}
+              <span>
+                Page {page} of {pages}
+              </span>
+              {page < pages && (
+                <Link href={hrefFor(page + 1)} className="inline-flex items-center gap-1" style={{ color: "var(--accent)" }}>
+                  Next <Icon name="chevron-right" size={14} />
+                </Link>
+              )}
+            </span>
+          )}
+        </div>
       </Panel>
     </>
   );
