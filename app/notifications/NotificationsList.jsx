@@ -25,6 +25,7 @@ const TYPES = {
   managed_tutor_verified: "shield-check",
   managed_tutor_published: "shield-check",
   managed_documents_requested: "file-text",
+  managed_tutor_removed: "info",
   marks_seal_intro: "sparkle",
   marks_requested: "shield",
   marks_granted: "shield-check",
