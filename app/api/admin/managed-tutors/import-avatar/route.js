@@ -38,7 +38,7 @@ export async function POST(request) {
 
   // Service role only after the admin check above.
   const admin = createSupabaseAdminClient();
-  const refused = await assertManagedTutor(admin, body?.tutorId, { editable: true });
+  const refused = await assertManagedTutor(admin, body?.tutorId);
   if (refused) return refused;
 
   try {
