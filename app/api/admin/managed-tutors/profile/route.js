@@ -12,10 +12,8 @@ export const runtime = "nodejs";
 // newer profile (another admin's save) is refused with 409, since the payload
 // would silently revert it. Responds with the new version.
 //
-// Since 0081 a save emails nobody and revalidates nothing: the profile is
-// hidden for the whole of setup, and the tutor hears about it once, when an
-// admin sends it to them for approval. A profile that is with the tutor
-// (sent or approved) is refused with 409 (hint setup_locked).
+// A save emails nobody and revalidates nothing: the profile is hidden until
+// an admin publishes it (0086), and the tutor hears about it then.
 export async function POST(request) {
   const gate = await requireAdminRequest();
   if (gate.res) return gate.res;
