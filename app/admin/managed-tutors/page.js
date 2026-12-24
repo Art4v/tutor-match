@@ -14,17 +14,20 @@ export default async function ManagedTutorsPage() {
   const { admin } = await requireAdmin();
   const tutors = admin ? await listManagedTutors(admin) : [];
 
-  const row = (t) => (
+  // "Unpublished changes": an admin has edited the profile. Nothing a managed
+  // profile shows is live until Publish, so any edit is unpublished (this
+  // replaced 0081's "Unsent changes", which compared edits with the last send).
+  const row = (t) => {
+    const chips = [
+      t.adminEditedAt ? <Chip key="edit" tone="warn">Unpublished changes</Chip> : null,
+      t.docsState === "requested" ? <Chip key="docs" tone="muted">Documents requested</Chip> : null,
+      t.docsState === "sent" ? <Chip key="docs" tone="good">Documents sent</Chip> : null,
+    ].filter(Boolean);
+    return (
     <QueueRow
       href={adminPaths.managedTutor(t.id)}
       title={t.name}
-      badge={
-        t.docsState === "requested" ? (
-          <Chip tone="muted">Documents requested</Chip>
-        ) : t.docsState === "sent" ? (
-          <Chip tone="good">Documents sent</Chip>
-        ) : null
-      }
+      badge={chips.length ? <span className="inline-flex flex-wrap items-center gap-1.5">{chips}</span> : null}
       meta={[
         t.materialsSubmitted ? "Documents step done" : "Documents step not done",
         t.hasNote ? "Left a note" : null,
@@ -34,7 +37,8 @@ export default async function ManagedTutorsPage() {
         .join(" · ")}
       aside={t.docsState === "sent" && t.docsSentAt ? `Sent ${formatDate(t.docsSentAt)}` : `Joined ${formatDate(t.managedAt)}`}
     />
-  );
+    );
+  };
 
   return (
     <>
