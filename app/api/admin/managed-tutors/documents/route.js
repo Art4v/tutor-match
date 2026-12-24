@@ -12,8 +12,7 @@ export const runtime = "nodejs";
 //   op "rename" { docId, title }
 //   op "delete" { docId }        the RPC returns the row's own storage path,
 //                which the service role then removes.
-// The RPCs re-check admin + managed + that the profile is not with the tutor
-// (0081, hint setup_locked -> 409). Nothing here emails the tutor.
+// The RPCs re-check admin + managed. Nothing here emails the tutor.
 export async function POST(request) {
   const gate = await requireAdminRequest();
   if (gate.res) return gate.res;
