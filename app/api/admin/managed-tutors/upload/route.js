@@ -42,7 +42,7 @@ export async function POST(request) {
 
   const admin = createSupabaseAdminClient();
   // No uploads while the profile is with the tutor (0081).
-  const refused = await assertManagedTutor(admin, body?.tutorId, { editable: true });
+  const refused = await assertManagedTutor(admin, body?.tutorId);
   if (refused) return refused;
   const tutorId = body.tutorId;
 
