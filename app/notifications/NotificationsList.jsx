@@ -23,6 +23,8 @@ const TYPES = {
   managed_setup_ready: "eye",
   managed_setup_recalled: "pencil",
   managed_tutor_verified: "shield-check",
+  managed_tutor_published: "shield-check",
+  managed_documents_requested: "file-text",
   marks_seal_intro: "sparkle",
   marks_requested: "shield",
   marks_granted: "shield-check",
