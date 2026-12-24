@@ -1,21 +1,19 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isAccountEnabled } from "@/lib/supabase/account";
-import { sweepInviteMaterials } from "@/lib/supabase/storage";
 import { emailAdmins } from "@/lib/admin/alerts";
-import { adminManagedNoteEmail } from "@/lib/email/send";
+import { adminManagedDocumentsSentEmail, adminManagedNoteEmail } from "@/lib/email/send";
 import { adminPaths } from "@/lib/admin/urls";
 import { originOf } from "@/lib/admin/route";
 
 export const runtime = "nodejs";
 
-// POST { docs: [{ path, title }], links: [url], note? } from
-// /quick-join/details, after the browser has uploaded the files to the private
-// bucket. The RPC is the boundary: it checks the caller is managed, has not
-// submitted before, owns every path and stays within the caps. Empty arrays
-// and no note = Skip. A note (0081, 2000 characters) is the same one the tutor
-// can rewrite later from their profile; sending one alerts the admins.
+// POST { note? } from /quick-join/details: Continue or Skip. Since 0086 the
+// tutor's files and links are saved into their private supporting documents
+// (0079) the moment they add them, so this only records the optional note and
+// that the step is done (finish_quick_join_details). The admins get one email:
+// "documents sent" when anything is attached (with the note), else a note email
+// when the note changed, else nothing.
 export async function POST(request) {
   const supabase = createSupabaseServerClient();
   const {
@@ -34,40 +32,46 @@ export async function POST(request) {
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
-  const docs = Array.isArray(body?.docs) ? body.docs : [];
-  const links = Array.isArray(body?.links) ? body.links : [];
-
   const note = typeof body?.note === "string" ? body.note.trim() : "";
 
-  const { error } = await supabase.rpc("submit_invite_materials", { p_docs: docs, p_links: links, p_note: note || null });
+  const { data, error } = await supabase.rpc("finish_quick_join_details", { p_note: note || null });
   if (error) {
-    if (error.hint === "already_submitted") {
-      return NextResponse.json({ status: "already" });
-    }
+    if (error.hint === "not_managed") return NextResponse.json({ status: "not_managed" });
     const status = error.code === "22023" ? 400 : error.code === "42501" ? 403 : 500;
-    if (status === 500) console.error("[join] submit materials failed:", error);
+    if (status === 500) console.error("[join] finish details failed:", error);
     return NextResponse.json(
-      { error: status === 500 ? "Could not send your documents. Please try again." : error.message },
+      { error: status === 500 ? "Could not save. Please try again." : error.message },
       { status }
     );
   }
-  // Now registered: exactly `docs`. Anything else in the folder came from an
-  // earlier attempt that never got here (a failed send, a file removed from
-  // the form, or Skip after a failed send); nobody can see it and the tutor
-  // can't delete it, so remove it.
-  await sweepInviteMaterials(createSupabaseAdminClient(), user.id, {
-    keep: docs.map((d) => d?.path).filter((p) => typeof p === "string"),
-  });
-  if (note) {
+
+  const { data: saved } = await supabase.rpc("list_my_verification_documents");
+  const files = (saved ?? []).filter((d) => d.kind !== "link").length;
+  const links = (saved ?? []).filter((d) => d.kind === "link").length;
+  const reviewUrl = `${originOf(request)}${adminPaths.managedTutor(user.id)}`;
+
+  if (files + links > 0) {
+    const { data: sent } = await supabase.rpc("notify_managed_documents_sent");
+    await emailAdmins({
+      subject: "A tutor sent us documents",
+      html: adminManagedDocumentsSentEmail({
+        tutorName: sent?.name,
+        summary: [
+          files ? `${files} ${files === 1 ? "file" : "files"}` : null,
+          links ? `${links} ${links === 1 ? "link" : "links"}` : null,
+        ]
+          .filter(Boolean)
+          .join(" and "),
+        note: note || null,
+        reviewUrl,
+      }),
+    });
+  } else if (data?.changed) {
     const { data: me } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
     await emailAdmins({
       subject: "A tutor left a note on their managed profile",
-      html: adminManagedNoteEmail({
-        tutorName: me?.full_name,
-        note,
-        reviewUrl: `${originOf(request)}${adminPaths.managedTutor(user.id)}`,
-      }),
+      html: adminManagedNoteEmail({ tutorName: me?.full_name, note: data.note, reviewUrl }),
     });
   }
-  return NextResponse.json({ status: "submitted" });
+  return NextResponse.json({ status: "done" });
 }
