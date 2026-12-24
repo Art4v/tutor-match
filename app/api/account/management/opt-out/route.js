@@ -11,12 +11,13 @@ import { removeStagedFiles, sweepInviteMaterials } from "@/lib/supabase/storage"
 
 export const runtime = "nodejs";
 
-// POST (no body). A tutor in managed setup (0076, 0081) takes their profile
-// back before setup finishes. The RPC does the state change (verification to
-// none, private materials rows and the setup row deleted, so any approval and
-// both notes go too) and returns the storage paths, which only the
-// service role can remove: the tutor has no delete policy on the private
-// materials bucket, by design.
+// POST (no body). A tutor in managed setup (0076, 0081, 0086) takes their
+// profile back before it is published. The RPC does the state change
+// (verification to none, the setup row and so their note deleted). Their
+// private files and links in the 0079 store are KEPT: they become their own
+// supporting documents for a later verification request (by decision, 0086).
+// Until 0087 the RPC also deletes any leftover 0076 signup-materials rows and
+// returns their paths, which only the service role can remove.
 export async function POST(request) {
   const supabase = createSupabaseServerClient();
   const {
@@ -38,9 +39,8 @@ export async function POST(request) {
 
   const admin = createSupabaseAdminClient();
   if (admin) {
-    // The whole folder, not only the rows the RPC returned: files from a
-    // failed or abandoned send were never registered, and "the documents you
-    // sent at signup will be deleted" covers them too.
+    // Leftover 0076 signup files only (a no-op once the migration script has
+    // run): the whole old folder, since some were never registered.
     await sweepInviteMaterials(admin, user.id, { extra: Array.isArray(data?.materials) ? data.materials : [] });
     await removeStagedFiles(admin, Array.isArray(data?.staged) ? data.staged : []);
   }
