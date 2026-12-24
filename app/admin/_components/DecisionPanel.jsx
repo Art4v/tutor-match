@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { ConfirmModal } from "@/components/ConfirmModal";
 
 const MAX_REASON = 500; // must match the admin_actions CHECK (0074)
 
@@ -26,6 +27,7 @@ const TONES = {
  *
  * action: { key, label, busyLabel, doneText, tone, icon, body, path?,
  *           confirmWord? (must be typed before it runs),
+ *           confirm? { title, body, confirmLabel } (a ConfirmModal first),
  *           requireReason? (disabled until the note has text; the route
  *           still enforces it) }
  */
@@ -36,6 +38,7 @@ export function DecisionPanel({ endpoint, body = {}, actions, reasonLabel = "Not
   const [running, setRunning] = useState(null); // action key
   const [armed, setArmed] = useState(null); // action key awaiting its confirm word
   const [typed, setTyped] = useState("");
+  const [asking, setAsking] = useState(null); // action awaiting its ConfirmModal
   const [result, setResult] = useState(null); // { tone, text }
   const [error, setError] = useState("");
 
@@ -43,6 +46,10 @@ export function DecisionPanel({ endpoint, body = {}, actions, reasonLabel = "Not
     if (action.confirmWord && armed !== action.key) {
       setArmed(action.key);
       setTyped("");
+      return;
+    }
+    if (action.confirm && asking?.key !== action.key) {
+      setAsking(action);
       return;
     }
     setRunning(action.key);
@@ -57,6 +64,7 @@ export function DecisionPanel({ endpoint, body = {}, actions, reasonLabel = "Not
       if (!res.ok) {
         setError(data?.error || "Something went wrong. Please try again.");
         setRunning(null);
+        setAsking(null);
         return;
       }
       if (data?.alreadyDecided) {
@@ -69,10 +77,12 @@ export function DecisionPanel({ endpoint, body = {}, actions, reasonLabel = "Not
       }
       setRunning(null);
       setArmed(null);
+      setAsking(null);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
       setRunning(null);
+      setAsking(null);
     }
   };
 
@@ -158,6 +168,19 @@ export function DecisionPanel({ endpoint, body = {}, actions, reasonLabel = "Not
       )}
 
       {error && <p className="mt-2.5 text-[13px]" style={{ color: "#DC2626" }}>{error}</p>}
+
+      {asking && (
+        <ConfirmModal
+          title={asking.confirm.title}
+          body={asking.confirm.body}
+          confirmLabel={asking.confirm.confirmLabel || asking.label}
+          confirmingLabel={asking.busyLabel || "Working…"}
+          icon={asking.icon || "alert-triangle"}
+          busy={running === asking.key}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => run(asking)}
+        />
+      )}
     </div>
   );
 }

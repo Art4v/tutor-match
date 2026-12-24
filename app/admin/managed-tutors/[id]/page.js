@@ -13,12 +13,14 @@ import { getVerificationDocsForAdmin } from "@/lib/admin/verificationDocs";
 
 export const metadata = { title: "Managed tutor" };
 
-// One tutor in managed setup (0076, 0081, 0086): their private files and links
-// and their note, the editor link, and two panels:
+// One tutor in managed setup (0076, 0081, 0086, 0088): their private files and
+// links and their note, the editor link, and three panels:
 //   Publish            verified, or verified with the marks verified seal; makes
 //                      the profile public and ends management in one step.
 //   Request documents  tells the tutor what else to add (never blocks Publish).
-// A tutor who is no longer managed (published, or opted out) is redirected to
+//   Remove from management  ends setup without publishing (reason required,
+//                      behind a confirm dialog); same end state as an opt-out.
+// A tutor who is no longer managed (published, removed or opted out) is redirected to
 // their account page, which is also where the refresh after Publish and old
 // History links land.
 export default async function ManagedTutorPage({ params }) {
@@ -178,6 +180,36 @@ export default async function ManagedTutorPage({ params }) {
                   ]}
                 />
               )}
+            </Panel>
+
+            <Panel
+              title="Remove from management"
+              lead="Stop setting up this profile without publishing it. The tutor becomes an ordinary unverified tutor: their profile stays hidden, everything on it and their private files and links are kept, and they can manage it themselves. They are notified and emailed your reason. They can opt in again through Quick join."
+            >
+              <DecisionPanel
+                endpoint="/api/admin/managed-tutors"
+                body={{ tutorId: tutor.id }}
+                reasonLabel="Reason for the tutor"
+                reasonHint="Required. Included in their email."
+                actions={[
+                  {
+                    key: "remove",
+                    path: "remove",
+                    label: "Remove from management",
+                    busyLabel: "Removing…",
+                    tone: "danger-outline",
+                    icon: "ban",
+                    body: {},
+                    requireReason: true,
+                    confirm: {
+                      title: `Remove ${tutor.name || "this tutor"} from management?`,
+                      body: "Their profile stays hidden and becomes theirs to manage. This can't be undone from the dashboard; they would have to opt in again through Quick join.",
+                      confirmLabel: "Remove",
+                    },
+                    doneText: "Removed from management. The tutor has been emailed.",
+                  },
+                ]}
+              />
             </Panel>
           </>
         )}
