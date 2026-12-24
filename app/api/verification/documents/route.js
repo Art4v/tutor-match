@@ -15,11 +15,13 @@ import {
 
 export const runtime = "nodejs";
 
-// A tutor's own private supporting documents (0079). The bucket has no client
-// policies, so this route is the only way in or out: GET lists them with signed
-// links, POST signs one upload (the browser sends the bytes straight to Storage
-// because the host caps a function body at 4.5 MB, then registers the file with
-// add_verification_document), and DELETE removes one.
+// A tutor's own private supporting documents (0079): files and, since 0086,
+// links. Managed tutors use them too before Publish. The bucket has no client
+// policies, so this route is the only way in or out for files: GET lists files
+// (with signed links) and links, POST signs one upload (the browser sends the
+// bytes straight to Storage because the host caps a function body at 4.5 MB,
+// then registers the file with add_verification_document), and DELETE removes
+// a file or a link. Links are added straight through add_verification_link.
 
 async function session() {
   const supabase = createSupabaseServerClient();
@@ -50,9 +52,11 @@ export async function GET() {
     return NextResponse.json({ error: "Could not load your documents." }, { status: 500 });
   }
 
-  const urls = await signVerificationDocUrls(s.admin, (rows ?? []).map((r) => r.storage_path));
+  const files = (rows ?? []).filter((r) => r.kind !== "link");
+  const urls = await signVerificationDocUrls(s.admin, files.map((r) => r.storage_path));
   return NextResponse.json({
-    docs: (rows ?? []).map((r) => ({ id: r.id, fileName: r.file_name, url: urls[r.storage_path] ?? null })),
+    docs: files.map((r) => ({ id: r.id, fileName: r.file_name, url: urls[r.storage_path] ?? null })),
+    links: (rows ?? []).filter((r) => r.kind === "link").map((r) => ({ id: r.id, url: r.url, label: r.label })),
   });
 }
 
@@ -86,7 +90,8 @@ export async function POST(request) {
     .select("verification_status, marks_status, managed_at, partner_id")
     .eq("id", user.id)
     .maybeSingle();
-  if (!tutor || tutor.managed_at || tutor.partner_id) {
+  // A managed tutor may add files before Publish (0086).
+  if (!tutor || tutor.partner_id) {
     return NextResponse.json({ error: "Documents can't be added to this profile." }, { status: 403 });
   }
   // A verified tutor may attach files again, for a marks verified seal
@@ -100,7 +105,7 @@ export async function POST(request) {
   }
 
   const { data: saved } = await supabase.rpc("list_my_verification_documents");
-  if ((saved?.length ?? 0) >= MAX_VERIFICATION_DOCS) {
+  if ((saved ?? []).filter((d) => d.kind !== "link").length >= MAX_VERIFICATION_DOCS) {
     return NextResponse.json({ error: `You can attach up to ${MAX_VERIFICATION_DOCS} documents.` }, { status: 409 });
   }
 
@@ -175,6 +180,9 @@ export async function DELETE(request) {
       { status: known ? 409 : 500 }
     );
   }
+
+  // A link has no file.
+  if (row.kind === "link" || !path) return NextResponse.json({ ok: true });
 
   const { error: rmErr } = await bucket.remove([path]);
   if (rmErr) {
