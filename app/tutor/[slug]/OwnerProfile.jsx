@@ -62,7 +62,7 @@ import { RevealStack } from "./RevealStack";
  * /api/admin/managed-tutors routes (adminTutorWriter), since the admin's own
  * session cannot write another tutor's rows or storage folders. No draft, no
  * verification prompts, no visibility control, and no email to the tutor:
- * they hear from us when the profile is sent to them for approval (0081).
+ * they hear from us when an admin publishes the profile (0086).
  *
  * A tutor IN MANAGED SETUP viewing their own profile (`editorTutor.managed`,
  * not admin) gets it read-only: no pens, no draft. Their controls are in the
@@ -527,7 +527,7 @@ export function OwnerProfile({ editorTutor, userId, revision = null, admin = nul
           >
             <Icon name="shield" size={15} />
             <span className="flex-1 min-w-0">
-              Editing as admin. Saves go straight to the tutor&apos;s hidden profile. Nothing is emailed until you send it to them for approval.
+              Editing as admin. Saves go straight to the tutor&apos;s hidden profile. Nothing is emailed until you publish it.
             </span>
             {admin.backHref && (
               <a href={admin.backHref} className="font-medium underline underline-offset-2">

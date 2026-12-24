@@ -74,7 +74,7 @@ export default async function ProfilePage({ params }) {
       // where setup stands and their Approve / Request changes controls.
       if (me.managed) {
         const { data: managedSetup } = await supabase.rpc("get_my_managed_setup");
-        return <OwnerProfile editorTutor={me} userId={user.id} managedSetup={managedSetup ?? { stage: "setup" }} />;
+        return <OwnerProfile editorTutor={me} userId={user.id} managedSetup={managedSetup ?? {}} />;
       }
       // A verified tutor edits a reviewed draft (0072): load the open one, if
       // any, so the editor opens on the draft rather than the live profile.
