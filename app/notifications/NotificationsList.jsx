@@ -31,6 +31,7 @@ const TYPES = {
   marks_granted: "shield-check",
   marks_declined: "alert-triangle",
   marks_revoked: "alert-triangle",
+  message_reminder: "message",
 };
 const FALLBACK = "bell";
 
