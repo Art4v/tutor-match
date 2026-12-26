@@ -9,3 +9,8 @@ _design
 *.stackdump
 supabase/utilities/company_invites.txt
 .env.prod
+
+# Brand exports generated locally (logo, hero banner), not app assets
+/logo.png
+/logo-mark.png
+/hero-banner.png
