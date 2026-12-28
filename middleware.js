@@ -205,7 +205,8 @@ export const config = {
     // OpenStreetMap place file and needs no session either.
     // /book/<token> and /lesson/<token> (0090) are for students with no
     // account: the token is the authorization, so there is no session to
-    // refresh and no gate to apply.
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|llms.txt|llms-full.txt|data/suburbs.json|book/|lesson/|join$|quick-join$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // refresh and no gate to apply. /calendar/<token> (0093) is the same, and
+    // is fetched by calendar apps, which never have one.
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|llms.txt|llms-full.txt|data/suburbs.json|book/|lesson/|calendar/|join$|quick-join$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

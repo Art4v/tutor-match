@@ -10,7 +10,7 @@ human-readable snapshot — the migrations remain the source of truth.
 > Edit the affected section in place (don't append a changelog) — this doc describes the *end
 > state*, not the history. The migration files are the history.
 
-**Applied through:** `0091_multiple_booking_requests.sql`
+**Applied through:** `0093_calendar_feed.sql`
 **Last reviewed:** 2026-12-28
 
 ---
@@ -530,7 +530,7 @@ Seven tables, RLS on and **no client policies**: every read and write is an RPC.
 
 | Table | Holds |
 |---|---|
-| `booking_settings` | PK `tutor_id`. `link_token` (UNIQUE, the private `/book/<token>` link), `timezone` (CHECK: 7 Australian zones), `weekly_hours` jsonb `[{d: 0..6 (Mon = 0), s, e}]` in minutes on 30-minute steps, `cancel_notice_hours` (0 to 336, default 24), `accepting` |
+| `booking_settings` | PK `tutor_id`. `link_token` (UNIQUE, the private `/book/<token>` link), `calendar_token` (0093, UNIQUE, defaulted, the tutor-only `/calendar/<token>/lessons.ics` link, which shows student names), `timezone` (CHECK: 7 Australian zones), `weekly_hours` jsonb `[{d: 0..6 (Mon = 0), s, e}]` in minutes on 30-minute steps, `cancel_notice_hours` (0 to 336, default 24), `accepting` |
 | `booking_days_off` | PK `(tutor_id, day)`: whole dates the tutor is away |
 | `booking_students` | `id`, `tutor_id`, `name` (1 to 60 chars). Names are not unique, on purpose |
 | `bookings` | One request or tutor-added lesson. `student_id` (NULL until accepted; CHECK requires it for `accepted`/`cancelled`), `requested_name`, `status` (`pending` / `accepted` / `declined` / `withdrawn` / `cancelled` / `lapsed`), `source` (`student` / `tutor`), `weekly`, local `start_date` + `start_time` + `duration_min` + `timezone`, `amount_cents`, `lesson_token` (UNIQUE, the `/lesson/<token>` link), `generated_until` (last date considered for a weekly booking), `closed_at` |
@@ -579,6 +579,9 @@ The bucket holds **two** object shapes. Cover art as above, and **body images** 
 | `get_my_schedule(p_from, p_to)` | jsonb | The tutor's one read: settings, requests, lessons in the window, owed, paid (latest 200), weekly bookings, homework, students | 0090 |
 | `get_booking_page(p_link_token)`, `request_booking(…)`, `get_lesson_page(p_lesson_token)`, `cancel_booking_as_student(p_lesson_token, p_lesson_id)`, `consume_booking_attempt(p_ip_hash)` | jsonb / boolean | The student's side, **service_role only**: the token is the authorization. Taken times carry no names | 0090 |
 | `request_bookings(p_link_token, p_name, p_items)` | jsonb | `request_booking` for 1 to 10 lessons, all or nothing. An error carries the failing item's 0-based position as DETAIL. **service_role only** | 0091 |
+| `is_my_lesson_token(p_lesson_token)` | boolean | Authenticated: is this lesson page's booking the caller's own? | 0092 |
+| `reset_calendar_link()` | text | Tutor only, like `reset_booking_link`: a new `calendar_token` | 0093 |
+| `get_calendar_feed(p_token)` | jsonb | A tutor's `scheduled` lessons (upcoming plus the last 90 days) with student names, for their calendar app. NULL for a wrong token or a disabled tutor. **service_role only** | 0093 |
 | `run_booking_upkeep()` | jsonb | Daily cron (`/api/cron/bookings`), **service_role only**: extend weekly lessons to 52 weeks, lapse passed requests, purge closed unanswered requests after 30 days | 0090 |
 | `get_tutor_reviews(p_tutor_id)` | TABLE(id, rating, body, created_at, updated_at, author_name, author_avatar_url, duration_months) | The public read path for reviews. SECURITY DEFINER because the caller can't read a student's `profiles` / `student_profiles` row (0055 / 0001) — returns approved reviews joined to exactly the two author display fields, and skips authors whose account is disabled. Execute granted to anon + authenticated. Dropped and re-created in 0080 to add `duration_months` (a RETURNS TABLE cannot be changed in place) | 0057, 0080 |
 | `recalc_tutor_rating(p_tutor_id)` | void | Recompute `tutor_profiles.rating` (`round(avg,1)`, NULL when none) + `review_count` by **aggregating over `get_tutor_reviews()`** (0058), so the columns can never disagree with the rendered list. SECURITY DEFINER; **execute revoked from anon/authenticated** — called only by the `reviews_recalc_rating` and `profiles_status_recalc_ratings` triggers | 0057 → 0058 |

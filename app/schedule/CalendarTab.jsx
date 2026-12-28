@@ -9,6 +9,7 @@ import {
   STEP, DAY_NAMES, addDays, formatDate, formatDuration, formatLesson, formatMinutes, isOpen, mondayOf,
   parseMoney, suggestedCents, toClock, toLocal, weekday, zoneCity,
 } from "@/lib/bookingTime";
+import { ExportModal } from "./ExportModal";
 import { ErrorText, Heading, Labelled, Modal, TextButton, inputClass, inputStyle, rule } from "./parts";
 
 const NEW = "new";
@@ -22,6 +23,7 @@ export function CalendarTab(props) {
   const [adding, setAdding] = useState(null); // { date, s, e }
   const [open, setOpen] = useState(null); // lesson
   const [picked, setPicked] = useState([]);
+  const [exporting, setExporting] = useState(false);
 
   const hours = data.settings.weekly_hours;
   const daysOff = new Set(data.days_off);
@@ -95,7 +97,10 @@ export function CalendarTab(props) {
           </span>
           {week !== mondayOf(today) && <span className="ml-3"><TextButton onClick={() => goToWeek(mondayOf(today))}>This week</TextButton></span>}
         </div>
-        <Button variant="outline" icon="plus" onClick={() => setAdding({ date: dates.includes(today) ? today : dates[0], s: 960, e: 1020 })}>Add a lesson</Button>
+        <div className="flex flex-wrap gap-2.5">
+          <Button variant="outline" icon="calendar" onClick={() => setExporting(true)}>Export calendar</Button>
+          <Button variant="outline" icon="plus" onClick={() => setAdding({ date: dates.includes(today) ? today : dates[0], s: 960, e: 1020 })}>Add a lesson</Button>
+        </div>
       </div>
       <WeekGrid
         columns={dates.map((d, i) => ({ key: d, label: DAY_NAMES[i], sub: daysOff.has(d) ? "Day off" : formatDate(d) }))}
@@ -132,6 +137,7 @@ export function CalendarTab(props) {
           }}
         />
       )}
+      {exporting && <ExportModal {...props} onClose={() => setExporting(false)} />}
       {adding && <AddModal {...props} start={adding} onClose={() => setAdding(null)} />}
       {open && (
         <LessonModal

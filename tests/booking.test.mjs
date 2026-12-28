@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as t from "../lib/bookingTime.js";
 import { joinPicks, weeklyClash } from "../lib/bookingPicks.js";
-import { buildIcs, googleCalendarUrl } from "../lib/bookingCalendar.js";
+import { buildIcs, calendarFeedLinks, googleCalendarUrl } from "../lib/bookingCalendar.js";
 
 test("local times survive daylight saving in both directions", () => {
   // Sydney: UTC+11 in January, UTC+10 in July.
@@ -74,6 +74,25 @@ test("calendar export", () => {
   for (const line of ics.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75);
   const url = new URL(googleCalendarUrl(e));
   assert.equal(url.searchParams.get("dates"), "20270105T050000Z/20270105T060000Z");
+});
+
+test("whole schedule export", () => {
+  const now = new Date("2027-01-01T00:00:00Z");
+  const e = { id: "x", title: "Lesson with Ann", startsAt: "2027-01-05T05:00:00Z", endsAt: "2027-01-05T06:00:00Z" };
+  const feed = buildIcs([e], { name: "MatchTutor lessons", now });
+  assert.match(feed, /METHOD:PUBLISH\r\nX-WR-CALNAME:MatchTutor lessons\r\nREFRESH-INTERVAL;VALUE=DURATION:PT1H\r\n/);
+  assert.match(feed, /UID:x@matchtutor\.com\.au\r\nDTSTAMP:20270101T000000Z\r\n/);
+  assert.doesNotMatch(buildIcs([e]), /METHOD|X-WR|REFRESH|TTL/);
+
+  const empty = buildIcs([], { name: "MatchTutor lessons" });
+  assert.ok(empty.startsWith("BEGIN:VCALENDAR\r\n") && empty.endsWith("END:VCALENDAR\r\n"));
+  assert.doesNotMatch(empty, /VEVENT/);
+
+  const links = calendarFeedLinks("https://www.matchtutor.com.au", "abc");
+  assert.equal(links.feed, "https://www.matchtutor.com.au/calendar/abc/lessons.ics");
+  assert.equal(links.apple, "webcal://www.matchtutor.com.au/calendar/abc/lessons.ics");
+  assert.equal(new URL(links.google).searchParams.get("cid"), links.apple);
+  assert.equal(links.download, `${links.feed}?download=1`);
 });
 
 test("chosen lessons join only when they touch on the same day", () => {
