@@ -1,10 +1,10 @@
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/next";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import PolicyConsentGate from "@/components/PolicyConsentGate";
 import VerificationPrompt from "@/components/VerificationPrompt";
 import { SavedTutorsProvider } from "@/components/SavedTutorsProvider";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { SITE_URL, SITE_DESCRIPTION } from "@/lib/site";
 
 export const metadata = {
@@ -71,7 +71,7 @@ export default function RootLayout({ children }) {
           <PolicyConsentGate />
           <VerificationPrompt />
         </SavedTutorsProvider>
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );
