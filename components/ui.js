@@ -143,6 +143,9 @@ const ROSETTE_PATH =
   "M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z";
 const CHECK_PATH = "M9.8 17.3l-4.2-4.1L7 11.8l2.8 2.7L17 7.4l1.4 1.4-8.6 8.5z";
 const CHECK_TRANSFORM = "translate(12 12) scale(0.78) translate(-12 -12)";
+// Drops both script labels so they read in line with their icon. In `em`, so
+// it scales with the name beside it.
+const LABEL_NUDGE = "0.1em";
 
 // `label` renders the handwritten "checked by hand" script inline beside the
 // tick (dark green, sized off the surrounding name text). Off by default so the
@@ -161,10 +164,9 @@ export function VerifiedTick({ size = 16, label = false, labelClassName = "" }) 
     >
       <span
         className="inline-flex"
-        // Nudged down so the icon's centre lands on the centre of the script
-        // label's x-height (Caveat sits low in its line box, so a plain flex
-        // centre reads high by about 1px at 16px). Measured, not guessed: keep
-        // MarksSeal's nudge identical. In `em`, so it scales at every call site.
+        // Nudged down to sit centred beside the name; the script label has its
+        // own LABEL_NUDGE. Keep MarksSeal's nudge identical. In `em`, so it
+        // scales at every call site.
         style={{ lineHeight: 0, position: "relative", top: "0.12em" }}
       >
         {/* The original verified badge: a scalloped rosette in the brand teal
@@ -193,7 +195,7 @@ export function VerifiedTick({ size = 16, label = false, labelClassName = "" }) 
         // already announces "Checked by hand" to screen readers.
         <span
           className={`font-hand whitespace-nowrap ${labelClassName}`}
-          style={{ color: "var(--ink-graphite)", fontSize: "1em", lineHeight: 1 }}
+          style={{ color: "var(--ink-graphite)", fontSize: "1em", lineHeight: 1, position: "relative", top: LABEL_NUDGE }}
           aria-hidden="true"
         >
           checked by hand
@@ -236,7 +238,7 @@ export function MarksSeal({ size = 16, label = false, labelClassName = "" }) {
         // aria-hidden: the svg already announces "Marks verified".
         <span
           className={`font-hand whitespace-nowrap ${labelClassName}`}
-          style={{ color: SEAL_RED, fontSize: "1em", lineHeight: 1 }}
+          style={{ color: SEAL_RED, fontSize: "1em", lineHeight: 1, position: "relative", top: LABEL_NUDGE }}
           aria-hidden="true"
         >
           marks verified
