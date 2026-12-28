@@ -144,7 +144,7 @@ const ROSETTE_PATH =
 const CHECK_PATH = "M9.8 17.3l-4.2-4.1L7 11.8l2.8 2.7L17 7.4l1.4 1.4-8.6 8.5z";
 const CHECK_TRANSFORM = "translate(12 12) scale(0.78) translate(-12 -12)";
 
-// `label` renders the handwritten "verified by hand" script inline beside the
+// `label` renders the handwritten "checked by hand" script inline beside the
 // tick (dark green, sized off the surrounding name text). Off by default so the
 // compact call sites (message list, similar-tutor mini, the "Verified" pill)
 // stay tick-only. `labelClassName` lets a call site hide the script responsively
@@ -174,7 +174,7 @@ export function VerifiedTick({ size = 16, label = false, labelClassName = "" }) 
           height={size}
           viewBox="0 0 24 24"
           role="img"
-          aria-label="Verified by hand"
+          aria-label="Checked by hand"
         >
           <path
             fill="var(--ink-graphite)"
@@ -190,13 +190,13 @@ export function VerifiedTick({ size = 16, label = false, labelClassName = "" }) 
       {label && (
         // Caveat script (the design's .font-hand accent), dark green, sized
         // relative to the name it sits beside. aria-hidden: the tick's svg
-        // already announces "Verified by hand" to screen readers.
+        // already announces "Checked by hand" to screen readers.
         <span
           className={`font-hand whitespace-nowrap ${labelClassName}`}
           style={{ color: "var(--ink-graphite)", fontSize: "1em", lineHeight: 1 }}
           aria-hidden="true"
         >
-          verified by hand
+          checked by hand
         </span>
       )}
       {tip.node}
