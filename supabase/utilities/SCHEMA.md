@@ -10,8 +10,8 @@ human-readable snapshot — the migrations remain the source of truth.
 > Edit the affected section in place (don't append a changelog) — this doc describes the *end
 > state*, not the history. The migration files are the history.
 
-**Applied through:** `0088_managed_remove.sql`
-**Last reviewed:** 2026-12-23
+**Applied through:** `0091_multiple_booking_requests.sql`
+**Last reviewed:** 2026-12-28
 
 ---
 
@@ -525,6 +525,19 @@ One row per tutor in managed setup: the tutor's private note and the team's docu
 ### Storage: `tutor-invite-materials` bucket (0076, retired by 0086/0087)
 Emptied by `scripts/migrate-invite-materials.mjs`; delete it in the dashboard after 0087. Nothing uploads to it any more.
 
+### Tutor bookings (0090)
+Seven tables, RLS on and **no client policies**: every read and write is an RPC. All cascade from `tutor_profiles`.
+
+| Table | Holds |
+|---|---|
+| `booking_settings` | PK `tutor_id`. `link_token` (UNIQUE, the private `/book/<token>` link), `timezone` (CHECK: 7 Australian zones), `weekly_hours` jsonb `[{d: 0..6 (Mon = 0), s, e}]` in minutes on 30-minute steps, `cancel_notice_hours` (0 to 336, default 24), `accepting` |
+| `booking_days_off` | PK `(tutor_id, day)`: whole dates the tutor is away |
+| `booking_students` | `id`, `tutor_id`, `name` (1 to 60 chars). Names are not unique, on purpose |
+| `bookings` | One request or tutor-added lesson. `student_id` (NULL until accepted; CHECK requires it for `accepted`/`cancelled`), `requested_name`, `status` (`pending` / `accepted` / `declined` / `withdrawn` / `cancelled` / `lapsed`), `source` (`student` / `tutor`), `weekly`, local `start_date` + `start_time` + `duration_min` + `timezone`, `amount_cents`, `lesson_token` (UNIQUE, the `/lesson/<token>` link), `generated_until` (last date considered for a weekly booking), `closed_at` |
+| `booking_lessons` | One dated lesson. `booking_id`, `tutor_id`, `starts_at`, `ends_at`, `status` (`held` / `scheduled` / `cancelled`), `amount_cents`, `paid_at`, `cancelled_by`. **EXCLUDE `booking_lessons_no_overlap`**: no two held or scheduled lessons of a tutor overlap (`btree_gist`) |
+| `booking_homework` | Tutor-only note: `student_id`, `note` (1 to 500 chars), `due_on`, `done_at` |
+| `booking_attempts` | `ip_hash`, `attempted_at`: the request limit (10 per hour), like `quick_join_attempts` |
+
 ### Storage: `blog-images` bucket (0061)
 **Public** — article cover art behind `articles.cover_path`, at `<author_uid>/<slug>-<timestamp>.<ext>`. Bucket-level `file_size_limit` 5 MB + `allowed_mime_types` `{image/*}`. Public SELECT; owner-scoped INSERT/UPDATE/DELETE keyed on `(storage.foldername(name))[1] = auth.uid()::text`. Modelled on `profile-images`, **not** `tutor-docs`: cover art is replaceable, so UPDATE exists and uploads may use upsert. The public SELECT policy is also what keeps owner deletes working (the 0035 lesson: `remove()` checks SELECT as well as DELETE) — do not narrow it without adding an owner SELECT policy in the same change.
 
@@ -562,6 +575,11 @@ The bucket holds **two** object shapes. Cover art as above, and **body images** 
 | `unsend_message(p_message_id)` | void | Sender soft-deletes their own message (`unsent_at = now()`, body kept for audit); raises for non-sender / missing. SECURITY DEFINER, `auth.uid()`-scoped | 0045 |
 | `claim_message_notification(p_conversation_id)` | uuid | Called by the sender after inserting a message: atomically (row lock) decides whether to notify the recipient, throttled to one per unread streak (`notified IS NULL OR notified <= read`) **and** skipped (without stamping) when the recipient is actively viewing the thread (`active_at` within 60s, 0048); stamps the recipient's `*_last_notified_at` when notifying, and returns the recipient id to notify or NULL to skip. SECURITY DEFINER, `auth.uid()`-scoped | 0047 (0048) |
 | `claim_unread_message_reminders(p_limit default 500)` | `table(conversation_id, tutor_id, student_id, oldest_unread_at)` | Daily cron (`/api/cron/unread-reminders`): stamps `tutor_last_reminded_at` on, and returns, every conversation whose oldest unread (not unsent) student message is 7+ days old and not yet reminded this streak; skips disabled accounts, company tutors and blocked pairs. `FOR UPDATE SKIP LOCKED`. SECURITY DEFINER, **service_role only** | 0089 |
+| `save_booking_settings`, `reset_booking_link`, `set_booking_days_off`, `accept_booking`, `decline_bookings`, `add_tutor_lesson`, `cancel_booking_lesson`, `end_booking`, `set_lesson_paid`, `set_lesson_amount`, `add_booking_homework`, `set_homework_done`, `delete_booking_homework`, `rename_booking_student`, `move_booking_to_student`, `delete_booking_student` | various | The tutor's writes. Authenticated, own rows only, enabled individual tutors only (`_require_booking_tutor`), serialised per tutor by an advisory lock | 0090 |
+| `get_my_schedule(p_from, p_to)` | jsonb | The tutor's one read: settings, requests, lessons in the window, owed, paid (latest 200), weekly bookings, homework, students | 0090 |
+| `get_booking_page(p_link_token)`, `request_booking(…)`, `get_lesson_page(p_lesson_token)`, `cancel_booking_as_student(p_lesson_token, p_lesson_id)`, `consume_booking_attempt(p_ip_hash)` | jsonb / boolean | The student's side, **service_role only**: the token is the authorization. Taken times carry no names | 0090 |
+| `request_bookings(p_link_token, p_name, p_items)` | jsonb | `request_booking` for 1 to 10 lessons, all or nothing. An error carries the failing item's 0-based position as DETAIL. **service_role only** | 0091 |
+| `run_booking_upkeep()` | jsonb | Daily cron (`/api/cron/bookings`), **service_role only**: extend weekly lessons to 52 weeks, lapse passed requests, purge closed unanswered requests after 30 days | 0090 |
 | `get_tutor_reviews(p_tutor_id)` | TABLE(id, rating, body, created_at, updated_at, author_name, author_avatar_url, duration_months) | The public read path for reviews. SECURITY DEFINER because the caller can't read a student's `profiles` / `student_profiles` row (0055 / 0001) — returns approved reviews joined to exactly the two author display fields, and skips authors whose account is disabled. Execute granted to anon + authenticated. Dropped and re-created in 0080 to add `duration_months` (a RETURNS TABLE cannot be changed in place) | 0057, 0080 |
 | `recalc_tutor_rating(p_tutor_id)` | void | Recompute `tutor_profiles.rating` (`round(avg,1)`, NULL when none) + `review_count` by **aggregating over `get_tutor_reviews()`** (0058), so the columns can never disagree with the rendered list. SECURITY DEFINER; **execute revoked from anon/authenticated** — called only by the `reviews_recalc_rating` and `profiles_status_recalc_ratings` triggers | 0057 → 0058 |
 | `profiles_status_recalc_ratings()` | trigger | On a `profiles.status` change, recalculate every tutor the user has reviewed — the aggregate depends on author status, and the review trigger alone would leave it stale. No-op for tutors (`reviews.student_id` → `student_profiles`) | 0058 |
@@ -666,6 +684,7 @@ Note: verification **approve/reject have no RPC** — the admin has no session; 
 | --- | --- | --- |
 | `profiles` | self; **+ public read for tutor rows** (0004); **+ conversation participants read each other** (0044); **+ a company owner reads its tutors** (0065) | self UPDATE, **except `can_author_articles` (silently pinned, 0061), `is_admin` (raises, 0074), `role` / `status` (raise, 0070) and a tutor's `full_name` (raises, 0071; renamed only through `save_tutor_profile` / `save_partner_tutor_profile`)**. The self-update policy has no `WITH CHECK` and no column restriction, which is exactly why the guards are triggers. Students rename themselves through it. 0065's company-owner UPDATE policy was dropped in 0071 |
 | `tutor_profiles` | public (enabled accounts, 0055); **+ own row** (`tutor self read`, 0071); **+ a company owner reads its tutors** (0065) | **none: RPC-only since 0071.** Tutors write through `save_tutor_profile`, `set_tutor_visibility`, `mark_tutor_onboarded`; company owners through `save_partner_tutor_profile`. The guard trigger additionally raises on any `authenticated`/`anon` change to `verification_status`, `verification_requested_at`, `partner_id`, `slug`, `email_confirmed_at`, `onboarded` (0070/0071), `managed_at`, `managed_setup_done_at`, `invite_materials_submitted_at`, `admin_edited_at` (0076) and pins `rating` / `review_count` (0057) |
+| `booking_*`, `bookings` (0090) | none (RPC only) | none (RPC only) |
 | `student_profiles` | self; **+ the tutor in a shared conversation may read the student** (0044, for name/avatar) | self (ALL) |
 | `saved_tutors` | self (own `student_id`) | self (ALL) |
 | `reviews` | public where `status='approved'`; **+ author reads own row in any status** | author (`student_id` = uid) INSERT/UPDATE/DELETE, with INSERT+UPDATE forced to `status='pending'` so a student can't self-approve (0057) |

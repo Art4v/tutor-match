@@ -337,6 +337,11 @@ export function TopNav() {
                           Profile
                         </NavMenuLink>
                       )}
+                      {isTutor && (
+                        <NavMenuLink href="/schedule" onClick={() => setMenuOpen(false)}>
+                          Schedule
+                        </NavMenuLink>
+                      )}
                       <NavMenuLink href="/notifications" onClick={() => setMenuOpen(false)}>
                         <span className="flex items-center justify-between gap-2">
                           Notifications

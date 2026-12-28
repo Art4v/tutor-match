@@ -58,6 +58,9 @@ const DISALLOW = [
   "/centres/claim",
   "/join",
   "/quick-join",
+  "/schedule",
+  "/book/",
+  "/lesson/",
   "/choose-role",
   "/reset-password",
 ];
