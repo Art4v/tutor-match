@@ -79,9 +79,9 @@ export function QueueRow({ href, title, meta, aside, badge }) {
   return (
     <Link href={href} className="flex items-center gap-4 -mx-2 px-2 py-3.5 hover:bg-[color:var(--bg-soft)]">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[14.5px] font-medium text-slate-800 truncate">{title}</span>
-          {badge && <span className="shrink-0">{badge}</span>}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+          <span className="max-w-full text-[14.5px] font-medium text-slate-800 truncate">{title}</span>
+          {badge && <span className="max-w-full">{badge}</span>}
         </div>
         {meta && <div className="text-[12.5px] text-slate-500 mt-0.5 truncate">{meta}</div>}
       </div>
