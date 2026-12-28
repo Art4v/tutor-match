@@ -203,6 +203,9 @@ export const config = {
     // outage was middleware + uncached pages). /quick-join/details keeps
     // middleware. /data/suburbs.json is the static ODbL copy of the
     // OpenStreetMap place file and needs no session either.
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|llms.txt|llms-full.txt|data/suburbs.json|join$|quick-join$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // /book/<token> and /lesson/<token> (0090) are for students with no
+    // account: the token is the authorization, so there is no session to
+    // refresh and no gate to apply.
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|llms.txt|llms-full.txt|data/suburbs.json|book/|lesson/|join$|quick-join$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
