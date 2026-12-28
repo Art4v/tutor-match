@@ -32,6 +32,8 @@ const TYPES = {
   marks_declined: "alert-triangle",
   marks_revoked: "alert-triangle",
   message_reminder: "message",
+  booking_request: "calendar",
+  booking_cancelled: "calendar",
 };
 const FALLBACK = "bell";
 
