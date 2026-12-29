@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { notifyUser } from "@/lib/notifications";
-import { userApprovedEmail, userApprovedWithMarksEmail, userRejectedEmail } from "@/lib/email/send";
-import { countSavedVerificationDocs, purgeVerificationDocs } from "@/lib/admin/verificationDocs";
+import { userRejectedEmail } from "@/lib/email/send";
+import { countSavedVerificationDocs } from "@/lib/admin/verificationDocs";
 import {
   requireAdminRequest,
   readJson,
@@ -13,6 +13,7 @@ import {
   originOf,
   revalidateIndexable,
 } from "@/lib/admin/route";
+import { afterVerified } from "./shared";
 
 export const runtime = "nodejs";
 
@@ -51,24 +52,9 @@ export async function POST(request) {
   let purgeFailed = false;
 
   if (decision !== "reject") {
-    const withMarks = result.marks === true;
-    // The approval flagged the tutor's private files (0079). If this fails the
-    // approval stands, and the admin page offers a Retry.
-    purgeFailed = !(await purgeVerificationDocs(admin, body.tutorId)).ok;
+    ({ purgeFailed } = await afterVerified(admin, { tutorId: body.tutorId, result, origin }));
     // A verified tutor joins listIndexableTutors (sitemap, llms, /tutors).
     revalidateIndexable(revalidatePath);
-    const profileUrl = result.slug ? `${origin}/tutor/${result.slug}` : null;
-    await notifyUser(admin, body.tutorId, {
-      type: "verification_approved",
-      title: withMarks ? "You're verified, marks included ✓" : "You're verified ✓",
-      body: withMarks
-        ? "Your profile is now verified and shows the marks verified seal, and ranks at the top of search."
-        : "Your profile now shows the verified badge and ranks higher in search.",
-      email: {
-        subject: withMarks ? "You're verified on MatchTutor, marks included ✓" : "You're verified on MatchTutor ✓",
-        html: withMarks ? userApprovedWithMarksEmail({ name, profileUrl }) : userApprovedEmail({ name, profileUrl }),
-      },
-    });
   } else {
     const hasDocuments = (await countSavedVerificationDocs(admin, body.tutorId)) > 0;
     const main = reason
