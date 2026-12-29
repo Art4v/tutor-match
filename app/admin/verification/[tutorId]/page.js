@@ -13,13 +13,14 @@ import { getVerificationDocsForAdmin } from "@/lib/admin/verificationDocs";
 export const metadata = { title: "Review verification" };
 
 // What a non-pending status means. `none` is a request the tutor withdrew (a
-// real change to a pending profile withdraws it, 0072) or never made.
+// real change to a pending profile withdraws it, 0072) or never made, or a
+// verification an admin removed (0094).
 const DECIDED = {
   verified: "This tutor is verified. They do not hold the marks verified seal.",
   sealed: "This tutor is verified and holds the marks verified seal.",
   declined: "This tutor is verified. Their last request for the marks verified seal was declined, and they can ask again.",
   rejected: "This request was rejected. The tutor can update their profile and ask again.",
-  none: "There is no open request. The tutor withdrew it or never asked.",
+  none: "There is no open request. The tutor withdrew it or never asked, or an admin removed their verification.",
 };
 
 // The more recent of two History rows (either may be null).

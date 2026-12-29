@@ -33,7 +33,7 @@ export default async function UsersPage({ searchParams }) {
 
   return (
     <>
-      <PageHeader icon="users" title="Users" lead="Find an account to disable or re-enable it, or change blog authoring." />
+      <PageHeader icon="users" title="Users" lead="Find an account to verify a tutor or remove their verification, disable or re-enable it, or change blog authoring." />
       <Panel padded={false}>
         <form className="py-4 flex flex-col sm:flex-row gap-2" action="/admin/users">
           <input

@@ -18,10 +18,11 @@ const dateTimeFmt = new Intl.DateTimeFormat("en-AU", {
 export const formatDate = (iso) => (iso ? dateFmt.format(new Date(iso)) : "");
 export const formatDateTime = (iso) => (iso ? dateTimeFmt.format(new Date(iso)) : "");
 
-// History action -> plain words. Keep in step with the admin_actions CHECK (0074, 0076, 0081, 0083, 0084).
+// History action -> plain words. Keep in step with the admin_actions CHECK (0074, 0076, 0081, 0083, 0084, 0086, 0088, 0094).
 export const ACTION_LABELS = {
   verification_approved: "Approved verification",
   verification_rejected: "Rejected verification",
+  verification_removed: "Removed verification",
   review_approved: "Published review",
   review_rejected: "Rejected review",
   report_disable_reported: "Disabled reported account",
