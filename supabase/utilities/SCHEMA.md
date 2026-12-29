@@ -10,7 +10,7 @@ human-readable snapshot — the migrations remain the source of truth.
 > Edit the affected section in place (don't append a changelog) — this doc describes the *end
 > state*, not the history. The migration files are the history.
 
-**Applied through:** `0093_calendar_feed.sql`
+**Applied through:** `0094_admin_set_verification.sql`
 **Last reviewed:** 2026-12-28
 
 ---
@@ -455,7 +455,7 @@ Append-only History of every admin action, shown at `/admin/history`, on each us
 | `id` | uuid | PK, `gen_random_uuid()` |
 | `admin_id` | uuid | FK → `profiles.id`, ON DELETE SET NULL |
 | `admin_name` | text | Snapshot of the admin's name, so the row survives their account |
-| `action` | text | NOT NULL, CHECK in `verification_approved/rejected`, `review_approved/rejected`, `report_disable_reported/disable_reporter/dismiss/remove_review`, `revision_approved/rejected`, `account_disabled/enabled`, `author_granted/revoked`, `company_invited/link_issued/hidden/shown/deleted`, and (0076) `tutor_invite_rotated`, `managed_profile_edited`, `managed_visibility_set`, `managed_document_changed`, `verification_set`, `managed_setup_done`, and (0081) `managed_setup_sent`, `managed_setup_resent`, `managed_setup_recalled`, `managed_tutor_verified`, and (0083) `marks_granted`, `marks_declined`, `marks_revoked`, and (0084) `managed_avatar_imported`, and (0086) `managed_tutor_published`, `managed_documents_requested`, and (0088) `managed_tutor_removed` |
+| `action` | text | NOT NULL, CHECK in `verification_approved/rejected`, `review_approved/rejected`, `report_disable_reported/disable_reporter/dismiss/remove_review`, `revision_approved/rejected`, `account_disabled/enabled`, `author_granted/revoked`, `company_invited/link_issued/hidden/shown/deleted`, and (0076) `tutor_invite_rotated`, `managed_profile_edited`, `managed_visibility_set`, `managed_document_changed`, `verification_set`, `managed_setup_done`, and (0081) `managed_setup_sent`, `managed_setup_resent`, `managed_setup_recalled`, `managed_tutor_verified`, and (0083) `marks_granted`, `marks_declined`, `marks_revoked`, and (0084) `managed_avatar_imported`, and (0086) `managed_tutor_published`, `managed_documents_requested`, and (0088) `managed_tutor_removed`, and (0094) `verification_removed` |
 | `target_type` | text | NOT NULL, CHECK in `tutor` / `review` / `report` / `revision` / `company` / `user` |
 | `target_id` | uuid | **No FK**, so the record outlives a deleted target |
 | `target_label` | text | Readable snapshot ("Review of …", the company name) |
@@ -629,6 +629,7 @@ Note: verification **approve/reject have no RPC** — the admin has no session; 
 | `withdraw_marks_request()` | text | `auth.uid()`-scoped: `pending` → `none`, which unlocks the tutor's files. Returns the resulting status | 0083 |
 | `admin_decide_marks(p_tutor_id, p_decision, p_reason)` | jsonb | Admin: `grant` / `decline` a **pending** seal request (`verified` / `declined`), logs `marks_granted` / `marks_declined`; otherwise `{ applied: false, status }` | 0083 |
 | `admin_set_marks(p_tutor_id, p_granted, p_reason)` | jsonb | Admin: grant or remove the seal directly, with or without a request (target must be verified and not a centre's tutor). A grant also settles a pending request; a revoke goes to `none`. `{ applied: false, status }` when already in that state. Logs `marks_granted` / `marks_revoked` with details `{ direct: true }`. **Not** behind `_assert_admin_target`: the admins are tutors and may hold the seal | 0083 |
+| `admin_set_verification(p_tutor_id, p_level, p_reason)` | jsonb | Admin: `verified` / `marks` (with the seal) verifies an unverified tutor with or without a request; `none` removes a verified tutor's verification (triggers clear the seal and cancel an open draft, whose files are returned as `staged`). Refuses managed and centre tutors, and an unconfirmed email when verifying. `{ applied: false, status }` when already so. Logs `verification_approved` with `{ direct: true }` or `verification_removed`. **Not** behind `_assert_admin_target`, like `admin_set_marks` | 0094 |
 | `admin_decide_review(p_review_id, p_decision, p_reason)` | jsonb | Pending → `approved` (+ `approved_at`) / `rejected`; `removed` stays terminal because only pending moves. Logs | 0074 |
 | `admin_resolve_report(p_report_id, p_action, p_reason)` | jsonb | `disable_reported` / `disable_reporter` / `dismiss` / `remove_review` in one transaction, **only while the report is pending** (the old token route had no such guard). Refuses to disable an admin or the caller. Logs | 0074 |
 | `admin_apply_profile_revision(p_revision_id, p_file_map, p_reason)` / `admin_reject_profile_revision(p_revision_id, p_reason)` | jsonb | Admin-checked wrappers over the service-role `apply_profile_revision` / `reject_profile_revision`; log on success | 0074 |

@@ -8,6 +8,10 @@
 -- Don't know the id? Look it up by email first (run this on its own):
 --   select id, email from auth.users where email = 'someone@example.com';
 --
+-- PREFER THE DASHBOARD: since 0094 the Verification panel on /admin/users/<id>
+-- does this, and also emails the tutor, deletes their private documents and
+-- records it in History. Use this file only when the dashboard is unavailable.
+--
 -- WHAT IT DOES:
 --   Flips the tutor to verified WITHOUT going through the request -> email ->
 --   approve-link flow (app/api/verification/*). It reproduces the DB-visible
