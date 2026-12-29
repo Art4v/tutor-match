@@ -11,6 +11,7 @@ const TYPES = {
   verification_requested: "shield",
   verification_approved: "shield-check",
   verification_rejected: "alert-triangle",
+  verification_removed: "alert-triangle",
   review_submitted: "star",
   review_approved: "check-circle",
   review_published: "star",
