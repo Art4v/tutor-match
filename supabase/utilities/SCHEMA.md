@@ -10,7 +10,7 @@ human-readable snapshot — the migrations remain the source of truth.
 > Edit the affected section in place (don't append a changelog) — this doc describes the *end
 > state*, not the history. The migration files are the history.
 
-**Applied through:** `0094_admin_set_verification.sql`
+**Applied through:** `0095_hsc_textiles_and_design.sql`
 **Last reviewed:** 2026-12-28
 
 ---
@@ -345,7 +345,7 @@ Reference catalog of exam systems.
 | `exam_code` | text | NOT NULL → `exams(code)`; renamed from `certificate_code` (0009/0010) |
 | `position` | int | NOT NULL DEFAULT 0; order within exam group |
 
-**Seed:** ~260 subjects across the exam groups (`GENERAL` 8, `TEST` ~14, each state cert ~30). Maintained 0009; `GENERAL` group 0011; HSC English Extension 1 & 2 0024; HSC Japanese/French/Italian 0030; GENERAL Art/Music/Languages 0031. Public-read RLS. **Index:** `(exam_code, position)`.
+**Seed:** ~260 subjects across the exam groups (`GENERAL` 8, `TEST` ~14, each state cert ~30). Maintained 0009; `GENERAL` group 0011; HSC English Extension 1 & 2 0024; HSC Japanese/French/Italian 0030; HSC Textiles and Design 0095; GENERAL Art/Music/Languages 0031. Public-read RLS. **Index:** `(exam_code, position)`.
 
 ### `tutor_subjects` (join)
 | Column | Type | Constraints / Notes |
