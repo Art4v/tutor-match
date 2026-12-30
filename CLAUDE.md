@@ -20,6 +20,8 @@ Guidance for Claude Code when working in this repository.
 
 One-off (not an npm script): `node scripts/fetch-osm-places.mjs` (dry run; `--apply` writes) refreshes `lib/geo/au-places.json`, the OpenStreetMap suburb list behind a profile's "Suburbs covered" line (see **AI and search discoverability**). Overpass occasionally 502s; the script retries.
 
+One-off (not an npm script): `node scripts/notify-lesson-bookings.mjs` (dry run; `--apply` writes) sends the lesson bookings announcement (the text of `email-updates/0002_lesson-bookings.html`) to every enabled, non-centre tutor as one in-app `bookings_intro` notification, **with no email**: with `scripts/notify-marks-seal.mjs`, the second deliberate exception to "every notification is emailed". Safe to re-run. A notification body is plain text, but `NotificationsList` turns a full URL on this site (`SITE_URL/...`) into a link and keeps line breaks; any other URL stays inert text, because some bodies quote what a person typed.
+
 One-off (not an npm script): `node scripts/gen-og-image.mjs` regenerates `app/opengraph-image.png` (sharp is a regular dependency since the avatar import; static PNG so the build never depends on `@vercel/og`). Re-run only when the brand mark/wordmark changes. Fully vector: the mark is inline SVG and the wordmark is SVG `<text>` — but sharp renders through librsvg, which only sees **locally installed** fonts, so the wordmark falls back to the system grotesque rather than General Sans (colour + lockup stay on-brand, the face is approximate).
 
 ## Environment

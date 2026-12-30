@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { SITE_URL } from "@/lib/site";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 // Icon per notification type. Always grey: the row, not the icon, says
@@ -35,8 +37,26 @@ const TYPES = {
   message_reminder: "message",
   booking_request: "calendar",
   booking_cancelled: "calendar",
+  bookings_intro: "calendar",
 };
 const FALLBACK = "bell";
+
+// A notification body is plain text. The one thing it may carry is a link to
+// this site, written as a full URL: that becomes a real link, and every other
+// URL stays inert text, since some bodies quote what a person typed.
+const OWN_URL = new RegExp(`(${SITE_URL.replace(/[.]/g, "\\.")}/[^\\s]*[^\\s.,;:!?)])`, "g");
+
+function BodyText({ text }) {
+  return text.split(OWN_URL).map((part, i) =>
+    i % 2 === 1 ? (
+      <Link key={i} href={part.slice(SITE_URL.length)} className="underline" style={{ color: "var(--sage)" }}>
+        {part}
+      </Link>
+    ) : (
+      part
+    )
+  );
+}
 
 function relativeTime(iso) {
   const then = new Date(iso).getTime();
@@ -106,7 +126,11 @@ export function NotificationsList({ initial }) {
                 </span>
                 <span className="shrink-0 text-[12px] text-slate-400">{relativeTime(n.created_at)}</span>
               </div>
-              {n.body && <p className="text-[14px] text-slate-500 mt-1 leading-[1.5]">{n.body}</p>}
+              {n.body && (
+                <p className="text-[14px] text-slate-500 mt-1 leading-[1.5] whitespace-pre-line break-words">
+                  <BodyText text={n.body} />
+                </p>
+              )}
             </div>
           </li>
         );
