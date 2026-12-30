@@ -22,6 +22,11 @@
 // emailed either. Run 0096 first: until the column exists, notifyUser holds
 // every announcement email back.
 //
+// STOPS CLEANLY when Resend refuses an email with a 429 (the daily quota, or
+// the rate limit): that tutor's notification is taken back and the run ends,
+// so nobody is left with the notification but no email, and a later run just
+// carries on from there. Any other email failure is logged and the run goes on.
+//
 // Safe to re-run: a tutor who already has a `bookings_intro` notification is
 // skipped, so nobody is emailed twice. Run it after 0090, 0096 and the app are
 // live.
@@ -175,7 +180,9 @@ async function main() {
 
   let written = 0;
   let emailed = 0;
+  let stopped = false;
   for (const t of todo) {
+    const startedAt = new Date(Date.now() - 5000).toISOString(); // a little slack for clock skew
     const res = await notifyUser(supabase, t.id, {
       type: TYPE,
       title: TITLE,
@@ -183,12 +190,30 @@ async function main() {
       category: "feature",
       email: t.email_confirmed_at ? email : undefined,
     });
+    if (res.emailError && /\b429\b/.test(res.emailError)) {
+      // Out of quota. Take back the notification just written for this tutor
+      // (only the row from this attempt) and stop.
+      const { error } = await supabase
+        .from("notifications")
+        .delete()
+        .eq("user_id", t.id)
+        .eq("type", TYPE)
+        .gte("created_at", startedAt);
+      console.error(
+        `\nResend refused the email for /tutor/${t.slug} (${res.emailError}). ` +
+          (error ? "Their notification could NOT be taken back: remove it by hand." : "Their notification was taken back.")
+      );
+      stopped = true;
+      break;
+    }
+    if (res.emailError) console.error(`  ! email failed for /tutor/${t.slug} (${res.emailError}), notification kept`);
     if (res.ok) written++;
     else console.error(`  ! notification not written for /tutor/${t.slug}`);
     if (res.emailed) emailed++;
     await new Promise((r) => setTimeout(r, 600)); // Resend allows 2 requests a second
   }
-  console.log(`\nDone: ${written} notifications written, ${emailed} emails sent.`);
+  console.log(`\n${stopped ? "Stopped early" : "Done"}: ${written} notifications written, ${emailed} emails sent.`);
+  if (stopped) console.log(`${todo.length - written} tutors still to go. Run it again once Resend allows more email.`);
 }
 
 main().catch((err) => {
