@@ -217,10 +217,18 @@ async function main() {
   const desired = []; // { email, firstName, lastName }
   let skippedUnconfirmed = 0;
   let skippedNoEmail = 0;
+  let skippedShadow = 0;
   for (const id of tutorIds) {
     const rec = emailById.get(id);
     if (!rec || !rec.email) {
       skippedNoEmail++;
+      continue;
+    }
+    // A centre's tutors are shadow accounts on the reserved .invalid domain
+    // (see /api/companies/tutors). Nobody reads that mailbox and every send
+    // hard-bounces, so they never belong in the audience.
+    if (rec.email.toLowerCase().endsWith(".invalid")) {
+      skippedShadow++;
       continue;
     }
     if (!rec.confirmed) {
@@ -258,6 +266,7 @@ async function main() {
   console.log(`  already present:      ${alreadyPresent}`);
   console.log(`  skipped (unconfirmed):${skippedUnconfirmed}`);
   console.log(`  skipped (no email):   ${skippedNoEmail}`);
+  console.log(`  skipped (centre):     ${skippedShadow}`);
   console.log(`  audience total now:   ${existing.size + added}`);
   if (stale.length) {
     console.log(
