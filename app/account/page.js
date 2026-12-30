@@ -45,6 +45,14 @@ export default async function AccountPage() {
     managed = !!tutor?.managed_at;
   }
 
+  // Email switches (0096). Read on their own so the page still loads, with both
+  // shown on, if the columns are not there yet.
+  const { data: prefs } = await supabase
+    .from("profiles")
+    .select("email_notifications, email_announcements")
+    .eq("id", user.id)
+    .maybeSingle();
+
   return (
     <AccountSettings
       userEmail={user.email}
@@ -53,6 +61,10 @@ export default async function AccountPage() {
       fullName={profile?.full_name ?? null}
       initialAvatarUrl={initialAvatarUrl}
       managed={managed}
+      initialEmailPrefs={{
+        notifications: prefs?.email_notifications !== false,
+        announcements: prefs?.email_announcements !== false,
+      }}
     />
   );
 }

@@ -13,7 +13,15 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 
 const DELETE_WORD = "DELETE";
 
-export function AccountSettings({ userEmail, userId, role, fullName, initialAvatarUrl, managed = false }) {
+export function AccountSettings({
+  userEmail,
+  userId,
+  role,
+  fullName,
+  initialAvatarUrl,
+  managed = false,
+  initialEmailPrefs = { notifications: true, announcements: true },
+}) {
   const isStudent = role === "student";
   const router = useRouter();
   const supabaseRef = useRef(null);
@@ -223,6 +231,9 @@ export function AccountSettings({ userEmail, userId, role, fullName, initialAvat
             </form>
           </Card>
 
+          {/* Email notifications (0096) ------------------------------------ */}
+          <EmailPrefsCard supabase={supabase} userId={userId} initial={initialEmailPrefs} showToast={showToast} />
+
           {/* Profile management (admin-managed tutors only, 0076) ---------- */}
           {managed && <ManagedProfileCard showToast={showToast} />}
 
@@ -361,6 +372,97 @@ function ManagedProfileCard({ showToast }) {
           onConfirm={onConfirm}
         />
       )}
+    </Card>
+  );
+}
+
+// Which emails we send (0096). Two switches, both on by default, each saved
+// the moment it is flipped: the user's own profiles row, through the
+// "profile self update" policy. The in-app notification arrives either way.
+const EMAIL_PREFS = [
+  {
+    key: "notifications",
+    column: "email_notifications",
+    title: "Account activity",
+    detail: "New messages, lesson requests, reviews, and decisions from our team about your account.",
+  },
+  {
+    key: "announcements",
+    column: "email_announcements",
+    title: "New features",
+    detail: "Occasional news about new tools on MatchTutor.",
+  },
+];
+
+function EmailPrefsCard({ supabase, userId, initial, showToast }) {
+  const [prefs, setPrefs] = useState(initial);
+  const [saving, setSaving] = useState(null); // key being saved
+
+  const toggle = async (pref) => {
+    const next = !prefs[pref.key];
+    setSaving(pref.key);
+    setPrefs((p) => ({ ...p, [pref.key]: next }));
+    const { error } = await supabase.from("profiles").update({ [pref.column]: next }).eq("id", userId);
+    setSaving(null);
+    if (error) {
+      setPrefs((p) => ({ ...p, [pref.key]: !next }));
+      showToast("error", "Couldn't save this. Please try again.", 4000);
+      return;
+    }
+    showToast("ok", next ? "Emails turned on" : "Emails turned off", 2000);
+  };
+
+  return (
+    <Card>
+      <SectionHeader
+        title="Email notifications"
+        subtitle="Choose which emails we send you. You still get every notification on the site."
+      />
+      <ul className="border-t border-[color:var(--paper-line)]">
+        {EMAIL_PREFS.map((pref) => {
+          const on = prefs[pref.key];
+          return (
+            <li key={pref.key} className="border-b border-[color:var(--paper-line)]">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={on}
+                disabled={saving === pref.key}
+                onClick={() => toggle(pref)}
+                className="w-full flex items-center justify-between gap-4 text-left py-4"
+              >
+                <span className="min-w-0">
+                  <span className="block text-[14px] font-medium text-slate-800">{pref.title}</span>
+                  <span className="block text-[13px] text-slate-500 mt-0.5 leading-[1.5]">{pref.detail}</span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="relative shrink-0 rounded-full"
+                  style={{
+                    width: 38,
+                    height: 22,
+                    background: on ? "var(--accent)" : "var(--paper-line)",
+                    transition: "background 160ms ease-out",
+                  }}
+                >
+                  <span
+                    className="absolute top-1/2 rounded-full bg-white shadow-sm"
+                    style={{
+                      width: 16,
+                      height: 16,
+                      transform: `translateY(-50%) translateX(${on ? 19 : 3}px)`,
+                      transition: "transform 160ms ease-out",
+                    }}
+                  />
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-[12.5px] text-slate-500 mt-3 leading-[1.5]">
+        Emails to confirm your address or reset your password are always sent.
+      </p>
     </Card>
   );
 }

@@ -85,6 +85,8 @@ These duplications are **intentional** — don't "tidy them up" without understa
 | `can_author_articles` | boolean | NOT NULL default `false` (0061). The blog authoring capability: `/author` and every `articles` write policy require it. **Not self-grantable** — the `profiles_guard_capabilities` trigger pins it for `authenticated`/`anon`, so the only grant path is `supabase/utilities/grant_author.sql` run as a superuser role. Independent of `role`: an author is a designated tutor, not a separate role |
 | `is_admin` | boolean | NOT NULL default `false` (0074). The admin capability: every `/admin` page (404 otherwise) and every `admin_*` RPC require it, via `is_admin()`, which also requires `status = 'enabled'`. **Changed only in SQL** with `supabase/utilities/grant_admin.sql`: no RPC, route or UI writes it, and `profiles_guard_capabilities` RAISES on a client change. Any role may hold it. The dashboard refuses to disable an admin or change their authoring |
 | `admin_alerts_muted` | boolean | NOT NULL default `false` (0074). An admin's opt-out of the alert emails (`lib/admin/alerts.js`). Self-writable through `"profile self update"`; meaningless for a non-admin |
+| `email_notifications` | boolean | NOT NULL default `true` (0096). Off = no emails about the user's own account activity (messages, lessons, reviews, admin decisions); the in-app notification is still written. Read only by `notifyUser`. Self-writable through `"profile self update"`, toggled on `/account` |
+| `email_announcements` | boolean | NOT NULL default `true` (0096). The same switch for new-feature emails (`notifyUser` with `category: "feature"`) |
 | `created_at` | timestamptz | NOT NULL DEFAULT `now()` |
 | `updated_at` | timestamptz | NOT NULL DEFAULT `now()` |
 
